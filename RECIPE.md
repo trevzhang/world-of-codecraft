@@ -40,7 +40,7 @@ the clock. The art is original: it imitates no existing game.
 - **Village** (bottom, 400 px). On the left, a command panel:
   - "Map of Valbrume": a minimap with unit dots and the camera frame;
   - "Selected unit": the focused agent as a full-length portrait card with name, class
-    and race, program, state and quest, plus Go and Next buttons.
+    and race, program, state and quest, plus Prev and Next buttons.
 
   On the right, the world: 3000×400 logical px with art pixels at 2×, panning
   horizontally. It contains:
@@ -92,13 +92,15 @@ the clock. The art is original: it imitates no existing game.
   if set, else macOS `AppleLanguages`, else `LC_ALL` / `LC_MESSAGES` / `LANG`; French when
   it starts with `fr`. Shared with every copy of the mod through the store key `wocc.lang`.
   A block's `props.lang` (`"fr"` / `"en"`) forces it.
-- **Hide Village / Show Village** sits beside the immersion switch. In Workshop it
+- **Focus Mode / Show Village** sits beside the immersion switch. In Workshop it
   toggles the bottom village and follows changes made with Ctrl+Shift+J. In immersive
-  mode, Hide Village closes the map and command panel and expands the terminal.
+  mode, Focus Mode closes the map and expands the terminal. Keep Selected Unit
+  fixed below the districts list without the minimap or animation switch.
   Show Village restores the bottom village in Workshop.
-- **Keys** (`layout:World-of-Codecraft`): ctrl-shift-i switches the immersive mode
-  (`world-of-codecraft.mode`), ctrl-shift-j toggles the bottom village, and ctrl-shift-b
-  toggles the left column (`gauche`).
+- **Keys** (`layout:World-of-Codecraft`): Ctrl+Shift+I (`world-of-codecraft.mode`)
+  and Ctrl+Shift+J (`world-of-codecraft.focus`) follow the header buttons. Each
+  enters its mode from either other mode and returns to Workshop when pressed again.
+  Ctrl+Shift+B toggles the left column (`gauche`).
 
 ## Activity scenes and village life
 
@@ -169,13 +171,13 @@ a hidden one keeps no timers. The layout sets no terminal text size, so Herdr's 
     - `droite` (column): `place-immersion` (weight 1, `props.immersion`, hidden outside the
       immersive mode) and `arene` (weight 1, 400 px in the immersive mode; a column of four
       `rail` blocks around the `main` tab block);
-  - `place` (block, 400 px, hidden in the immersive mode).
+  - `place` (block, 400 px, visible only in Workshop).
 
   The root has `titlebar: none`, background `#120c0e`, `font` JetBrains Mono, `ui_font`
   Alegreya Sans, no `font_size`, and a PNG `preview`. There is one layout file; the
   immersive mode is a set of layout clicks on it.
 - **The mod** is `mods/world-of-codecraft`, one mod with roles picked by `props.role`:
-  - `fronton.js`: the top bar and the immersive-mode switch
+  - `fronton.js`: the top bar and mode switches
   - `tableau.js`: the districts column
   - `rail`: the gilded moulding
   - `place.js`: the world and the command panel, with `commande.js`

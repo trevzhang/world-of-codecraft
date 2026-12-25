@@ -11,6 +11,8 @@ import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents, run, props } from "herdr";
 import { district, clip, heroOf } from "./kit.js";
 import { gradient } from "./kit.js";
+import { focusMode } from "./fronton.js";
+import { focusPanel } from "./commande.js";
 import { t } from "./i18n.js";
 import { DEMO_SPACES, DEMO_AGENTS } from "./demo.js";
 import { P, TITRE, frame, frameT, bar, pic, txt, title, button, gem, mark, banner, portrait, well } from "./ui.js";
@@ -106,7 +108,8 @@ export default class Tableau {
           .children(list.map((sp) => this.district(sp, all)))
           .child(h_flex().mx(2).mt(10).gap(6)
             .child(add("nouvelle-quete", t("newQuest"), t("newQuestTip"), () => run("tab.new", {})))
-            .child(add("nouveau-quartier", t("newDistrict"), t("newDistrictTip"), () => run("space.new", {}))))))
+            .child(add("nouveau-quartier", t("newDistrict"), t("newDistrictTip"), () => run("space.new", {})))))
+        .when(focusMode(), (el) => el.child(focusPanel())))
       .children(frame("cadre"));
   }
 }

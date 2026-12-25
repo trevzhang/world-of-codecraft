@@ -1,7 +1,7 @@
 // The command panel (left part of the bottom strip), drawn for place.js: a carved oak frame,
 // "Map of Valbrume" (the minimap from place.js, in a small iron frame), the « Animations »
 // toggle, and "Selected unit": the focused hero full-length in a gold portrait frame, name, class,
-// state gem, quest, and the Go / Next buttons. The isometric world itself stays in place.js.
+// state gem, quest, and the Prev / Next buttons. The isometric world itself stays in place.js.
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -9,7 +9,7 @@ import { run } from "herdr";
 import { CLASSES, RACE_FR, QUEST, heroDesc } from "./kit.js";
 import { gradient } from "./kit.js";
 import { t } from "./i18n.js";
-import { P, frame, frameT, bar, pic, txt, title, button, gem, mark, portraitCard, well } from "./ui.js";
+import { P, frame, frameT, bar, txt, title, button, gem, mark, portraitCard, well } from "./ui.js";
 
 const TONE = { blocked: P.blocked, done: P.done, working: P.working, idle: P.idle, garde: P.guard };
 export const MINI_INSET = 38; // the minimap is PANEL - 38 wide (frame 14 x 2 + iron frame 5 x 2)
@@ -19,26 +19,35 @@ function heading(text) {
     .child(div().absolute().left(24).right(24).top(0).bottom(0).flex().items_center().child(title(text, 16, P.goldHi)));
 }
 
-function card(sel) {
+function card(sel, compact = false) {
   if (!sel) {
     return v_flex().flex_1().items_center().justify_center().gap(4)
       .child(txt(t("noUnit"), 16, P.muted, 700))
-      .child(txt(t("clickHero"), 14, P.dim, 700));
+      .when(!compact, (el) => el.child(txt(t("clickHero"), 14, P.dim, 700)));
   }
   const { a, h } = sel;
   const st = a.status;
   const word = QUEST[st]?.mot ?? t("onGuard");
-  return h_flex().flex_1().min_h(0).gap(8).px(2).pt(8).items_start()
-    .child(portraitCard(h))
-    .child(v_flex().flex_1().min_w(0).gap(3)
-      .child(title(h.name, 19, P.goldHi).truncate())
-      .child(txt(heroDesc(h), 15, P.cream, 700).truncate())
-      .child(txt(h.prog, 14, P.muted, 700).truncate())
-      .child(h_flex().gap(4).items_center().child(mark(st) ?? gem(st, true)).child(txt(word, 15, TONE[st] ?? P.idle, 800)))
-      .when(Boolean(a.tab_name), (el) => el.child(well(div().px(5).py(1).rounded(2), {}).child(txt(t("questTab", a.tab_name), 14, P.parch, 700).truncate())))
-      .child(h_flex().gap(6).pt(4)
-        .child(button("aller", txt(t("go"), 15, P.cream, 800), () => (a.guard ? run("pane.focus", { pane: a.pane }) : run("agent.focus", { terminal: a.address })), { tip: t("goTip") }))
-        .child(button("suivant", [txt(t("next"), 15, P.cream, 800), pic("ic-suivant", 12, 10)], () => run("agent.next", {}), { tip: t("nextTip") }))));
+  const actions = h_flex().gap(6).pt(4)
+    .child(button("precedent", txt(`« ${t("prev")}`, 15, P.cream, 800), () => run("agent.prev", {}), { tip: t("prevTip") }).px(6))
+    .child(button("suivant", txt(`${t("next")} »`, 15, P.cream, 800), () => run("agent.next", {}), { tip: t("nextTip") }).px(6));
+  const quest = a.tab_name && well(div().px(5).py(1).rounded(2), {}).child(txt(t("questTab", a.tab_name), 14, P.parch, 700).truncate());
+  const details = v_flex().flex_1().min_w(0).gap(3)
+    .child(title(h.name, 19, P.goldHi).truncate())
+    .child(txt(heroDesc(h), compact ? 14 : 15, P.cream, 700).truncate().tooltip(heroDesc(h)))
+    .child(txt(h.prog, 14, P.muted, 700).truncate())
+    .child(h_flex().gap(4).items_center().child(mark(st) ?? gem(st, true)).child(txt(word, compact ? 13 : 15, TONE[st] ?? P.idle, 800).truncate().tooltip(word)));
+  if (!compact) details.when(Boolean(quest), (el) => el.child(quest)).child(actions);
+  const row = h_flex().min_h(0).gap(8).px(2).pt(8).items_start()
+    .child(compact ? portraitCard(h).w(54).h(80) : portraitCard(h)).child(details);
+  // Keep both buttons and the quest readable even in a 200px sidebar.
+  if (compact) {
+    return v_flex().gap(5)
+      .child(row)
+      .when(Boolean(quest), (el) => el.child(quest))
+      .child(actions.justify_center());
+  }
+  return row.flex_1();
 }
 
 /** The whole panel, `width` wide; `minimap` is place.js's minimap element. */
@@ -72,6 +81,22 @@ import { WORLD } from "./monde-data.js";
 const MONDE = "mods/world-of-codecraft/art/monde";
 const DOT = { blocked: KC.quest, done: KC.gold, working: "#7dff6a", idle: "#cfc8da", garde: "#9aa4b1" };
 
+/** The selected unit, as place.js picks it: the focused agent, else the focused shell. */
+function selectedUnit() {
+  if (props()?.demo) return { a: DEMO_SELECTED, h: heroOf(DEMO_SELECTED.address, DEMO_SELECTED.program) };
+  const f = focused();
+  const want = f?.agent ?? f?.terminal;
+  const a = agents().find((x) => x.address === want)
+    ?? guards().map((p) => ({ address: p.terminal, pane: p.pane, guard: true, status: "garde", program: p.program, tab_name: p.title, focused: p.focused })).find((x) => x.address === want);
+  return a ? { a, h: heroOf(a.address, a.program) } : null;
+}
+
+export function focusPanel() {
+  return v_flex().flex_none().h(224).gap(6)
+    .child(heading(t("selected")))
+    .child(card(selectedUnit(), true));
+}
+
 /** Role "commande" (immersive layout): the command panel beside the terminal, under the board. The village
  *  is another block, so the minimap reads its camera and units from the store (wocc.view, written by
  *  place.js) and a click asks it to move there (wocc.goto). */
@@ -94,20 +119,10 @@ export class Commande {
       .child(div().absolute().left((v.cam / WORLD.w) * mw).top(0).w((v.vw / WORLD.w) * mw).h(mh).border_1().border_color("#ffffff"));
   }
 
-  /** The selected unit, as place.js picks it: the focused agent, else the focused shell. */
-  selected() {
-    if (props()?.demo) return { a: DEMO_SELECTED, h: heroOf(DEMO_SELECTED.address, DEMO_SELECTED.program) };
-    const f = focused();
-    const want = f?.agent ?? f?.terminal;
-    const a = agents().find((x) => x.address === want)
-      ?? guards().map((p) => ({ address: p.terminal, pane: p.pane, guard: true, status: "garde", program: p.program, tab_name: p.title, focused: p.focused })).find((x) => x.address === want);
-    return a ? { a, h: heroOf(a.address, a.program) } : null;
-  }
-
   render() {
     const on = shared("wocc.anim") !== false;
     return div().id("commande-bloc").size_full()
       .on_size_change((s, cx) => { if (Math.abs(s.width - this.w) > 2) { this.w = s.width; cx.notify(); } })
-      .child(commandPanel(this.w, this.minimap(), this.selected(), { on, toggle: () => setShared("wocc.anim", !on) }));
+      .child(commandPanel(this.w, this.minimap(), selectedUnit(), { on, toggle: () => setShared("wocc.anim", !on) }));
   }
 }

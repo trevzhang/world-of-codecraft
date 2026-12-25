@@ -1,11 +1,6 @@
 {
   "layout:World-of-Codecraft": {
-    "ctrl-shift-j": {
-      "command": "layout.toggle",
-      "args": {
-        "id": "place"
-      }
-    },
+    "ctrl-shift-j": "world-of-codecraft.focus",
     "ctrl-shift-b": {
       "command": "layout.toggle",
       "args": {

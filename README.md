@@ -4,9 +4,10 @@ A high-fantasy layout for [Herdr](https://herdr.dev). Your coding agents become 
 in Valbrume, a village drawn in isometric pixel art, built around one big terminal.
 
 This fork of [World of Codecraft](https://github.com/kevinpardo/world-of-codecraft)
-adds **Hide Village** beside the immersion switch. Click it in either mode to give
-the terminal the full workspace height. **Show Village** restores the village below
-the terminal. In Workshop mode, Ctrl+Shift+J does the same thing.
+adds **Focus Mode** beside the immersion switch. Click it in either mode to give
+the terminal the full workspace height. The selected hero stays below the scrolling
+districts list, with Prev and Next controls and no minimap. **Show Village** restores the village below
+the terminal. Ctrl+Shift+J follows the same button in all three modes.
 
 ![World of Codecraft](preview.png)
 
@@ -47,9 +48,15 @@ tools/install.sh                  # copies the layout, theme and mod into ~/.con
 herdr-app do layout.switch '{"name":"World-of-Codecraft"}'
 ```
 
-Then merge `mods/world-of-codecraft/KEYS.json` into your `keys.json`: `ctrl-shift-i`
-switches the immersive mode, `ctrl-shift-j` toggles the village and `ctrl-shift-b` toggles
-the left column. Run `tools/install.sh`
+Merge `mods/world-of-codecraft/KEYS.json` into the Herdr app’s `keys.json`.
+When upgrading, replace the old `ctrl-shift-j` binding for `layout.toggle` on
+`place` with `"world-of-codecraft.focus"` under `layout:World-of-Codecraft`.
+
+- Ctrl+Shift+I enters Immersion from either other mode or returns to Workshop.
+- Ctrl+Shift+J enters Focus Mode from either other mode or returns to Workshop.
+- Ctrl+Shift+B toggles the left column.
+
+Run `tools/install.sh`
 again after a `git pull`. It installs real files, not symlinks: Herdr loads images and
 reloads mods only from real files inside its home.
 

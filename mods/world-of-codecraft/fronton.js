@@ -19,14 +19,28 @@ import { t, detectLang } from "./i18n.js";
 // (commande) are shown, the bottom village (place) hidden, and the terminal (arene) shrinks to 400 px.
 // These are layout clicks, so the mode survives restarts.
 const node = (n, id) => (!n || typeof n !== "object" ? null : n.id === id ? n : (n.children ?? []).map((c) => node(c, id)).find(Boolean) ?? null);
-export function immersive() {
-  try { const n = node(layout(), "place-immersion"); return Boolean(n && !n.hidden); } catch { return false; }
+function currentMode() {
+  const root = layout();
+  const upper = node(root, "place-immersion");
+  if (upper && !upper.hidden) return "immersion";
+  return upper && node(root, "place")?.hidden ? "focus" : "workshop";
 }
-function setMode(on, showVillage = true) {
-  run(on ? "layout.show" : "layout.hide", { id: "place-immersion" });
-  run(on ? "layout.show" : "layout.hide", { id: "commande" });
-  run(on || !showVillage ? "layout.hide" : "layout.show", { id: "place" });
-  run("layout.resize", on ? { id: "arene", px: 400 } : { id: "arene", weight: 1 });
+
+export function focusMode() {
+  return currentMode() === "focus";
+}
+
+// Apply the whole layout so the next switch also repairs a saved double village.
+function setMode(mode) {
+  const immersive = mode === "immersion";
+  run(mode === "workshop" ? "layout.show" : "layout.hide", { id: "place" });
+  run(immersive ? "layout.show" : "layout.hide", { id: "place-immersion" });
+  run(immersive ? "layout.show" : "layout.hide", { id: "commande" });
+  run("layout.resize", immersive ? { id: "arene", px: 400 } : { id: "arene", weight: 1 });
+}
+
+function toggleMode(target) {
+  setMode(currentMode() === target ? "workshop" : target);
 }
 
 const PW = 136; // plaque width
@@ -42,8 +56,15 @@ export default class Fronton {
     };
     tick(cx);
     cx.timer.every(60_000, tick);
-    // ctrl-shift-i (KEYS.json): "world-of-codecraft.mode"
-    cx.spawn(async (cx) => { for (;;) { if ((await nextCommand()) === "mode") { setMode(!immersive()); cx.notify(); } } });
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const command = await nextCommand();
+        if (command === "mode") toggleMode("immersion");
+        else if (command === "focus") toggleMode("focus");
+        else continue;
+        cx.notify();
+      }
+    });
   }
 
   /** An ornate plaque: icon in its gold socket, the value, a caption. */
@@ -65,18 +86,17 @@ export default class Fronton {
     return this.plaque(`res-${acc}`, icon, `${t("pct", rem)}${q.stale ? " ?" : ""}`, five, tip, rem <= 20);
   }
 
-  /** The immersive-mode switch: swaps the village (big) and the terminal (below), in the same layout. */
   mode() {
-    const on = immersive();
-    const hidden = !on && node(layout(), "place")?.hidden;
-    const label = t(hidden ? "showVillage" : "hideVillage");
+    const mode = currentMode();
+    const on = mode === "immersion";
+    const label = t(mode === "focus" ? "showVillage" : "focusMode");
     return h_flex().flex_none().gap(2).items_center()
       .child(button("mode", txt(on ? t("workshop") : t("immersion"), 16, P.cream, 800),
-        () => setMode(!on),
+        () => toggleMode("immersion"),
         { h: 28, tip: on ? t("workshopTip") : t("immersionTip") }))
       .child(button("toggle-village", txt(label, 16, P.cream, 800),
-        () => on ? setMode(false, false) : run("layout.toggle", { id: "place" }),
-        { h: 28, tip: on ? label : `${label} (ctrl-shift-j)` }));
+        () => toggleMode("focus"),
+        { h: 28, tip: `${label} (ctrl-shift-j)` }));
   }
 
   render(_cx) {
