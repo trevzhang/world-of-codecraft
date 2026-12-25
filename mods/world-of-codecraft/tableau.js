@@ -6,6 +6,7 @@
 // the portraits of its heroes. Text always sits on flat enamel or parchment, never on texture.
 // Click a district: go there; a quest line: show that quest.
 
+import { visibleQuests } from "./quest-nav.js";
 import { QuestDrag } from "./quest-drag.js";
 import { questMarks } from "./quest-menu.js";
 import { unread, questStatus, ROW } from "./quests.js";
@@ -66,7 +67,7 @@ export default class Tableau {
   district(sp, all, marks) {
     const d = district(sp);
     const heroes = all.filter((a) => a.space === sp.id);
-    const tabs = sp.tabs.filter((t) => !t.settled || t.active);
+    const tabs = visibleQuests(sp);
     const sessions = sp.tabs.reduce((n, t) => n + (t.panes || 0), 0);
     const counts = ORDER.map((st) => [st, heroes.filter((a) => a.status === st).length]).filter(([, n]) => n > 0);
     const pending = new Set(tabs.filter(tab => unread(tab, heroes, marks)).map(tab => tab.id));

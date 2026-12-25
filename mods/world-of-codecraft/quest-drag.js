@@ -4,8 +4,7 @@ import { openOverlay, run, settings, spaces } from "herdr";
 import { insertion, STEP } from "./quests.js";
 import { markRead, questMarks } from "./quest-menu.js";
 import { P } from "./ui.js";
-
-const visible = sp => sp.tabs.filter(tab => !tab.settled || tab.active);
+import { visibleQuests } from "./quest-nav.js";
 
 export class QuestDrag {
   constructor() {
@@ -89,7 +88,7 @@ export class QuestDrag {
     if (!d.inside) return;
     const sp = spaces().find(s => s.id === d.space);
     if (!sp) return;
-    const rows = visible(sp);
+    const rows = visibleQuests(sp);
     if (rows.length !== d.rows.length || rows.some((r, i) => r.id !== d.rows[i].id)) return;
     const y = p.y / d.zoom + this.scroll.offset().y - d.top;
     if (!d.moving) {

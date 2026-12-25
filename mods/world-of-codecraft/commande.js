@@ -5,7 +5,7 @@
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { run } from "herdr";
+import { navigateQuest } from "./quest-nav.js";
 import { CLASSES, RACE_FR, QUEST, heroDesc } from "./kit.js";
 import { gradient } from "./kit.js";
 import { t } from "./i18n.js";
@@ -20,17 +20,18 @@ function heading(text) {
 }
 
 function card(sel, compact = false) {
+  const actions = h_flex().gap(6).pt(4)
+    .child(button("precedent", txt(`« ${t("prev")}`, 15, P.cream, 800), () => navigateQuest(-1), { tip: t("prevTip") }).px(6))
+    .child(button("suivant", txt(`${t("next")} »`, 15, P.cream, 800), () => navigateQuest(1), { tip: t("nextTip") }).px(6));
   if (!sel) {
     return v_flex().flex_1().items_center().justify_center().gap(4)
       .child(txt(t("noUnit"), 16, P.muted, 700))
-      .when(!compact, (el) => el.child(txt(t("clickHero"), 14, P.dim, 700)));
+      .when(!compact, (el) => el.child(txt(t("clickHero"), 14, P.dim, 700)))
+      .child(actions);
   }
   const { a, h } = sel;
   const st = a.status;
   const word = QUEST[st]?.mot ?? t("onGuard");
-  const actions = h_flex().gap(6).pt(4)
-    .child(button("precedent", txt(`« ${t("prev")}`, 15, P.cream, 800), () => run("agent.prev", {}), { tip: t("prevTip") }).px(6))
-    .child(button("suivant", txt(`${t("next")} »`, 15, P.cream, 800), () => run("agent.next", {}), { tip: t("nextTip") }).px(6));
   const quest = a.tab_name && well(div().px(5).py(1).rounded(2), {}).child(txt(t("questTab", a.tab_name), 14, P.parch, 700).truncate());
   const details = v_flex().flex_1().min_w(0).gap(3)
     .child(title(h.name, 19, P.goldHi).truncate())

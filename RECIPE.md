@@ -112,6 +112,9 @@ the clock. The art is original: it imitates no existing game.
   and Ctrl+Shift+J (`world-of-codecraft.focus`) follow the header buttons. Each
   enters its mode from either other mode and returns to Workshop when pressed again.
   Ctrl+Shift+B toggles the left column (`gauche`).
+  Cmd+[ and Cmd+] follow Prev and Next. Use `quest-nav.js` to read visible tabs
+  in district order on every press, wrap at both ends and select the target by ID.
+  Keep navigation available even when a quest has no hero.
 
 ## Activity scenes and village life
 
@@ -207,7 +210,7 @@ a hidden one keeps no timers. The layout sets no terminal text size, so Herdr's 
   - `i18n.js`: every visible string in French and English, and the language detection.
 - **Herdr API:**
   - data: `spaces()`, `agents()`, `panes()`, `focused()` and the store;
-  - commands: `agent.focus`, `agent.next`, `pane.focus`, `space.select`, `tab.select`,
+  - commands: `agent.focus`, `pane.focus`, `space.select`, `tab.select`,
     `tab.new`, `space.new`, `pane.split`, `pane.zoom` and `pane.close`.
 - **Timers:** one shared 100 ms timer runs only while a visible unit animates or walks,
   and stops when its village block (`place` or `place-immersion`) is hidden. The clock ticks every 30 s; the sky and quotas

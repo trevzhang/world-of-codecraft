@@ -39,6 +39,10 @@ the terminal. Ctrl+Shift+J follows the same button in all three modes.
 
 ## Organize quests
 
+- **Prev** and **Next** follow the sidebar from top to bottom across districts
+  and wrap at either end. Each visible quest counts once, including shells and
+  split tabs. Dragging changes the order immediately. Hero status does not.
+
 - Drag a quest up or down within its district. The gold line shows where it will
   land. Hold near the list edge to scroll, or release outside the rows to cancel.
   Reordering uses Herdr's tab order and keeps the current quest open.
@@ -68,6 +72,7 @@ When upgrading, replace the old `ctrl-shift-j` binding for `layout.toggle` on
 - Ctrl+Shift+I enters Immersion from either other mode or returns to Workshop.
 - Ctrl+Shift+J enters Focus Mode from either other mode or returns to Workshop.
 - Ctrl+Shift+B toggles the left column.
+- On macOS, `Cmd+[` and `Cmd+]` follow Prev and Next in this layout only.
 
 Run `tools/install.sh`
 again after a `git pull`. It installs real files, not symlinks: Herdr loads images and

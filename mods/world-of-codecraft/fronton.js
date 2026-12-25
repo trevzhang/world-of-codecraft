@@ -7,6 +7,7 @@
 // the district's banner and a parchment scroll with the district and quest. On the right,
 // the waiting-heroes button (click: go to the next one), then the hour plaque.
 
+import { navigateQuest } from "./quest-nav.js";
 import { syncMarks } from "./quest-menu.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -62,6 +63,8 @@ export default class Fronton {
         const command = await nextCommand();
         if (command === "mode") toggleMode("immersion");
         else if (command === "focus") toggleMode("focus");
+        else if (command === "prevQuest") navigateQuest(-1);
+        else if (command === "nextQuest") navigateQuest(1);
         else continue;
         cx.notify();
       }
