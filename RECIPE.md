@@ -92,6 +92,10 @@ the clock. The art is original: it imitates no existing game.
   if set, else macOS `AppleLanguages`, else `LC_ALL` / `LC_MESSAGES` / `LANG`; French when
   it starts with `fr`. Shared with every copy of the mod through the store key `wocc.lang`.
   A block's `props.lang` (`"fr"` / `"en"`) forces it.
+- **Hide Village / Show Village** sits beside the immersion switch. In Workshop it
+  toggles the bottom village and follows changes made with Ctrl+Shift+J. In immersive
+  mode, Hide Village closes the map and command panel and expands the terminal.
+  Show Village restores the bottom village in Workshop.
 - **Keys** (`layout:World-of-Codecraft`): ctrl-shift-i switches the immersive mode
   (`world-of-codecraft.mode`), ctrl-shift-j toggles the bottom village, and ctrl-shift-b
   toggles the left column (`gauche`).

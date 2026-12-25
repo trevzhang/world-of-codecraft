@@ -73,6 +73,7 @@ const S = {
     untilFair: "until the fair",
     fairTip: "The fair: the weekly reset of the Claude quotas",
     immersion: "Immersion", workshop: "Workshop",
+    hideVillage: "Hide Village", showVillage: "Show Village",
     immersionTip: "Immersive mode: the village fills the window, the terminal goes below (ctrl-shift-i)",
     workshopTip: "Back to the workshop: the terminal fills the window, the village goes below (ctrl-shift-i)",
     // board
@@ -157,6 +158,7 @@ const S = {
     untilFair: "avant la foire",
     fairTip: "La foire : réinitialisation hebdomadaire des quotas Claude",
     immersion: "Immersion", workshop: "Atelier",
+    hideVillage: "Masquer le village", showVillage: "Afficher le village",
     immersionTip: "Mode immersif : le village occupe la fenêtre, le terminal passe en bas (ctrl-shift-i)",
     workshopTip: "Retour à l'atelier : le terminal occupe la fenêtre, le village passe en bas (ctrl-shift-i)",
     questN: (n) => `Quête n° ${n}`,

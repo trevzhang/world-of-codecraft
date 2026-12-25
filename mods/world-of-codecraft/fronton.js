@@ -22,10 +22,10 @@ const node = (n, id) => (!n || typeof n !== "object" ? null : n.id === id ? n : 
 export function immersive() {
   try { const n = node(layout(), "place-immersion"); return Boolean(n && !n.hidden); } catch { return false; }
 }
-function setMode(on) {
+function setMode(on, showVillage = true) {
   run(on ? "layout.show" : "layout.hide", { id: "place-immersion" });
   run(on ? "layout.show" : "layout.hide", { id: "commande" });
-  run(on ? "layout.hide" : "layout.show", { id: "place" });
+  run(on || !showVillage ? "layout.hide" : "layout.show", { id: "place" });
   run("layout.resize", on ? { id: "arene", px: 400 } : { id: "arene", weight: 1 });
 }
 
@@ -68,9 +68,15 @@ export default class Fronton {
   /** The immersive-mode switch: swaps the village (big) and the terminal (below), in the same layout. */
   mode() {
     const on = immersive();
-    return button("mode", txt(on ? t("workshop") : t("immersion"), 16, P.cream, 800),
-      () => setMode(!on),
-      { h: 28, tip: on ? t("workshopTip") : t("immersionTip") });
+    const hidden = !on && node(layout(), "place")?.hidden;
+    const label = t(hidden ? "showVillage" : "hideVillage");
+    return h_flex().flex_none().gap(2).items_center()
+      .child(button("mode", txt(on ? t("workshop") : t("immersion"), 16, P.cream, 800),
+        () => setMode(!on),
+        { h: 28, tip: on ? t("workshopTip") : t("immersionTip") }))
+      .child(button("toggle-village", txt(label, 16, P.cream, 800),
+        () => on ? setMode(false, false) : run("layout.toggle", { id: "place" }),
+        { h: 28, tip: on ? label : `${label} (ctrl-shift-j)` }));
   }
 
   render(_cx) {

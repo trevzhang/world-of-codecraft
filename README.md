@@ -3,6 +3,11 @@
 A high-fantasy layout for [Herdr](https://herdr.dev). Your coding agents become heroes
 in Valbrume, a village drawn in isometric pixel art, built around one big terminal.
 
+This fork of [World of Codecraft](https://github.com/kevinpardo/world-of-codecraft)
+adds **Hide Village** beside the immersion switch. Click it in either mode to give
+the terminal the full workspace height. **Show Village** restores the village below
+the terminal. In Workshop mode, Ctrl+Shift+J does the same thing.
+
 ![World of Codecraft](preview.png)
 
 - **Every agent is a hero.** Its class comes from the program it runs: Claude Code is a
@@ -33,10 +38,10 @@ in Valbrume, a village drawn in isometric pixel art, built around one big termin
 
 ## Install
 
-Ask your agent to add `herdr.dev/layouts/kevinpardo/world-of-codecraft`, or:
+To install this fork, run the following commands.
 
 ```sh
-git clone https://github.com/kevinpardo/world-of-codecraft
+git clone https://github.com/trevzhang/world-of-codecraft
 cd world-of-codecraft
 tools/install.sh                  # copies the layout, theme and mod into ~/.config/herdr-app
 herdr-app do layout.switch '{"name":"World-of-Codecraft"}'
