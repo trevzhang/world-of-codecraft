@@ -9,6 +9,7 @@
 import { View, div } from "gpui-kit";
 import { props } from "herdr";
 import Fronton from "./fronton.js";
+import { QuestMenu } from "./quest-menu.js";
 import Tableau from "./tableau.js";
 import Place from "./place.js";
 import PaneHead from "./pane.js";
@@ -20,7 +21,7 @@ class Rail {
   render() { return rail(this.side); }
 }
 
-const ROLES = { fronton: Fronton, tableau: Tableau, place: Place, pane: PaneHead, rail: Rail, commande: Commande };
+const ROLES = { fronton: Fronton, tableau: Tableau, questMenu: QuestMenu, place: Place, pane: PaneHead, rail: Rail, commande: Commande };
 
 export default class Valbrume extends View {
   init(p, cx) {

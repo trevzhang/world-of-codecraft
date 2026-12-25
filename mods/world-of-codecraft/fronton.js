@@ -7,6 +7,7 @@
 // the district's banner and a parchment scroll with the district and quest. On the right,
 // the waiting-heroes button (click: go to the next one), then the hour plaque.
 
+import { syncMarks } from "./quest-menu.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents, run, props, layout, nextCommand, window as appWindow } from "herdr";
@@ -100,10 +101,12 @@ export default class Fronton {
   }
 
   render(_cx) {
-    const sp = (props()?.demo ? DEMO_SPACES : spaces()).find((s) => s.active);
+    const list = props()?.demo ? DEMO_SPACES : spaces();
+    const sp = list.find((s) => s.active);
     const tab = sp?.tabs.find((t) => t.active);
     const d = sp ? district(sp) : null;
     const all = agents();
+    if (!props()?.demo) syncMarks(this, list, all);
     const blocked = all.filter((a) => a.status === "blocked");
     const done = all.filter((a) => a.status === "done");
     const busy = all.filter((a) => a.status === "working").length;

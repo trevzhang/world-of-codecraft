@@ -77,6 +77,7 @@ const S = {
     immersionTip: "Immersive mode: the village fills the window, the terminal goes below (ctrl-shift-i)",
     workshopTip: "Back to the workshop: the terminal fills the window, the village goes below (ctrl-shift-i)",
     // board
+    markRead: "Mark as Read", markUnread: "Mark as Unread", unread: "unread",
     questN: (n) => `Quest #${n}`,
     questTip: (n, name, panes) => `Quest ${n}: ${name}${panes > 1 ? ` (${panes} sessions)` : ""} (click: show it)`,
     goThere: "(click: go there)",
@@ -161,6 +162,7 @@ const S = {
     focusMode: "Concentration", showVillage: "Afficher le village",
     immersionTip: "Mode immersif : le village occupe la fenêtre, le terminal passe en bas (ctrl-shift-i)",
     workshopTip: "Retour à l'atelier : le terminal occupe la fenêtre, le village passe en bas (ctrl-shift-i)",
+    markRead: "Marquer comme lu", markUnread: "Marquer comme non lu", unread: "non lu(s)",
     questN: (n) => `Quête n° ${n}`,
     questTip: (n, name, panes) => `Quête ${n} : ${name}${panes > 1 ? ` (${panes} sessions)` : ""} — clic : l'afficher`,
     goThere: "— clic : y aller",

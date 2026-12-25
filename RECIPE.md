@@ -25,7 +25,7 @@ the clock. The art is original: it imitates no existing game.
   count. Then one card per space:
   - a cloth banner with a gold charge, picked by hashing the space;
   - `I · name`, the session and hero counts, and a medallion with the quest count;
-  - status chips ("on a quest", "resting", "need help", "to turn in");
+  - status chips ("on a quest", "resting", "need help") and a count of unread quests;
   - one row per tab with the hero portrait. The shown tab is highlighted.
 
   The card frame turns gold when the space is shown and ruby when a hero needs you.
@@ -80,7 +80,13 @@ the clock. The art is original: it imitates no existing game.
   - double-click the tower, the forge or the barracks: recruit with `tab.new` (claude,
     codex or a shell)
   - a district card: `space.select`
-  - a tab row: `tab.select`
+  - a tab row: call `tab.select` by ID directly. Selecting the district first can
+    acknowledge an unseen completion in its previously active tab.
+  - drag a row at least 5 px within the district to reorder with `tab.move`.
+    Dim the source, show a gold insertion line, and scroll near the viewport edges.
+  - right-click a row to toggle its unread mark in a popup without selecting it.
+    Persist overrides in `wocc.questMarks` by tab ID. Count visible unread tabs once.
+    Blocked alerts take priority over the gold question mark.
   - a chronicle line: focus that hero
   - the top alert: focus the first hero who is waiting
 - **Day and night:** night tiles crossfade over day tiles (opacity 1 at night, 0.55 at
@@ -178,7 +184,8 @@ a hidden one keeps no timers. The layout sets no terminal text size, so Herdr's 
   immersive mode is a set of layout clicks on it.
 - **The mod** is `mods/world-of-codecraft`, one mod with roles picked by `props.role`:
   - `fronton.js`: the top bar and mode switches
-  - `tableau.js`: the districts column
+  - `tableau.js`: the districts column, with `quest-drag.js` for sorting,
+    `quest-menu.js` for the popup and stored marks, and `quests.js` for status and insertion rules
   - `rail`: the gilded moulding
   - `place.js`: the world and the command panel, with `commande.js`
   - `pane.js`: the pane header
