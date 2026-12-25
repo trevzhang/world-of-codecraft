@@ -3,7 +3,7 @@ import { h_flex } from "gpui-base";
 import { agents, checking, closeOverlay, focused, machines, props, setShared, shared, spaces } from "herdr";
 import { P, mark, txt } from "./ui.js";
 import { t } from "./i18n.js";
-import { completion, reconcile, unread } from "./quests.js";
+import { canMarkUnread, completion, reconcile, unread } from "./quests.js";
 
 const KEY = "wocc.questMarks";
 export const questMarks = () => shared(KEY) ?? {};
@@ -34,17 +34,24 @@ export class QuestMenu {
     const { tabId, overlay } = props() ?? {};
     const sp = spaces().find(s => s.tabs.some(tab => tab.id === tabId));
     const tab = sp?.tabs.find(tab => tab.id === tabId);
-    const pending = tab && unread(tab, agents(), questMarks());
-    return h_flex().id("quest-mark").h(36).px(10).gap(8).items_center()
-      .bg(P.enamel).border_1().border_color(P.goldLo).rounded(3).cursor_pointer()
-      .hover(s => s.bg(P.enamelHi))
+    const heroes = agents();
+    const pending = tab && unread(tab, heroes, questMarks());
+    const disabled = !tab || (!pending && !canMarkUnread(tab, heroes));
+    const row = h_flex().id("quest-mark").h(36).px(10).gap(8).items_center()
+      .bg(P.enamel).border_1().border_color(P.goldLo).rounded(3);
+    if (disabled) {
+      return row.child(div().w(16).child(txt("?", 16, P.dim)))
+        .child(txt(t("markUnread"), 15, P.dim, 700));
+    }
+    return row.cursor_pointer().hover(s => s.bg(P.enamelHi))
       .child(div().w(16).child(pending ? txt("✓", 16, P.goldHi) : mark("done")))
       .child(txt(t(pending ? "markRead" : "markUnread"), 15, P.cream, 700))
       .on_click(() => {
-        const live = spaces().find(s => s.id === sp?.id)?.tabs.find(t => t.id === tabId);
-        if (live) {
-          if (pending) markRead(live, sp.machine);
-          else setShared(KEY, { ...questMarks(), [tabId]: { machine: sp.machine, manual: true } });
+        const live = spaces().find(s => s.id === sp.id)?.tabs.find(t => t.id === tabId);
+        const current = agents();
+        if (live && pending) markRead(live, sp.machine);
+        else if (live && canMarkUnread(live, current) && !unread(live, current, questMarks())) {
+          setShared(KEY, { ...questMarks(), [tabId]: { machine: sp.machine, manual: true } });
         }
         closeOverlay(overlay);
       });

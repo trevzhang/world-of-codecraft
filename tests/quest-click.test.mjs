@@ -3,12 +3,26 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 
 // Exercise the actual release handler and shared mark store without a Herdr window.
+// Record event bindings on the menu row without drawing native elements.
+const builder = `
+  function element() {
+    return new Proxy({}, {
+      get(target, name, self) {
+        if (name === "click") return target.click;
+        return arg => {
+          if (name === "on_click") target.click = arg;
+          return self;
+        };
+      }
+    });
+  }
+`;
 const mocks = {
-  "gpui-base": "export const ScrollHandle = {}, h_flex = null",
-  "gpui-kit": "export const div = null, image = null",
+  "gpui-base": builder + "export const ScrollHandle = {}, h_flex = element",
+  "gpui-kit": builder + "export const div = element, image = element",
   herdr: `
-    export const exec = null, openOverlay = null, settings = null, checking = null, closeOverlay = null,
-      focused = null, machines = null, props = null, agents = () => [];
+    export const exec = null, openOverlay = null, settings = null, checking = null, closeOverlay = () => {},
+      focused = null, machines = null, props = () => ({tabId: "A"}), agents = () => state.heroes ?? [];
     export const spaces = () => [state.space], run = (...args) => state.calls.push(args);
     export const shared = () => state.marks, setShared = (_, marks) => state.marks = marks;
     export const state = {};
@@ -22,6 +36,7 @@ const hooks = registerHooks({
 });
 const { state } = await import("herdr");
 const { QuestDrag } = await import("../mods/world-of-codecraft/quest-drag.js");
+const { QuestMenu } = await import("../mods/world-of-codecraft/quest-menu.js");
 hooks.deregister();
 
 function release({ active = true, from = 0, y = 10, moving = false } = {}) {
@@ -61,4 +76,27 @@ test("other quests wait for actual focus and never select the district first", (
   }
   release({ active: false });
   assert.ok(state.marks.A);
+});
+
+test("busy rows have no unread action and stale menu clicks cannot set a mark", () => {
+  const menu = new QuestMenu();
+  state.space = { id: "S", machine: null, tabs: [{ id: "A", status: "idle" }] };
+  state.marks = {};
+  for (const status of ["working", "blocked"]) {
+    state.heroes = [];
+    const open = menu.render();
+    assert.equal(typeof open.click, "function");
+    state.heroes = [{ tab: "A", status }];
+    assert.equal(menu.render().click, undefined);
+    open.click();
+    assert.deepEqual(state.marks, {});
+  }
+  state.heroes.push({ tab: "A", address: "t2", status: "done", since: 1 });
+  menu.render().click();
+  assert.ok(state.marks.A.read);
+  assert.equal(menu.render().click, undefined);
+  state.heroes = [];
+  menu.render().click();
+  assert.equal(state.marks.A.manual, true);
+  state.heroes = [];
 });

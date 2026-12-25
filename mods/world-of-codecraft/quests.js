@@ -5,17 +5,25 @@ export function completion(tab, heroes) {
   return done.length ? JSON.stringify(done) : tab.status === "done" ? String(tab.changed_at) : null;
 }
 
+// A done hero can mask a working one in Herdr's aggregate tab status.
+const busy = status => status === "working" || status === "blocked";
+
+export function canMarkUnread(tab, heroes) {
+  return !busy(tab.status) && !heroes.some(a => a.tab === tab.id && busy(a.status));
+}
+
 export function unread(tab, heroes, marks) {
   const mark = marks[tab.id];
-  if (mark?.manual) return true;
+  if (mark?.manual && canMarkUnread(tab, heroes)) return true;
   const token = completion(tab, heroes);
   return token != null && mark?.read !== token;
 }
 
-export function questStatus(status, pending) {
+export function questStatus(status, pending, tabHeroes) {
   if (status === "blocked") return status;
   if (pending) return "done";
-  return status === "done" ? "idle" : status;
+  if (status !== "done") return status;
+  return tabHeroes.some(a => a.status === "working") ? "working" : "idle";
 }
 
 // Navigation clears a manual flag on entry. Explicit clicks are handled by QuestDrag.
@@ -27,7 +35,10 @@ export function reconcile(marks, spaces, heroes, ready, active, previous) {
     const tab = tabs.get(id);
     if (!ready.has(mark.machine)) continue;
     const entered = id === active && previous != null && previous !== id;
-    if (!tab || (mark.manual ? entered : completion(tab, heroes) !== mark.read)) {
+    const expired = !tab || (mark.manual
+      ? entered || !canMarkUnread(tab, heroes)
+      : completion(tab, heroes) !== mark.read);
+    if (expired) {
       if (next === marks) next = { ...marks };
       delete next[id];
     }

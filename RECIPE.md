@@ -89,6 +89,8 @@ the clock. The art is original: it imitates no existing game.
     Dim the source, show a gold insertion line, and scroll near the viewport edges.
   - right-click a row to toggle its unread mark in a popup without selecting it.
     Persist overrides in `wocc.questMarks` by tab ID. Count visible unread tabs once.
+    Disable Mark as Unread and clear manual marks while any hero in the quest
+    is working or blocked. Keep other heroes' completion reminders readable.
     Blocked alerts take priority over the gold question mark.
   - a chronicle line: focus that hero
   - the top alert: focus the first hero who is waiting

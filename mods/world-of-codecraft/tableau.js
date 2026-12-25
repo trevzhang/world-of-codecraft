@@ -46,7 +46,7 @@ export default class Tableau {
   }
 
   quest(sp, tab, heroes, rows, pending) {
-    const st = questStatus(tab.status, pending);
+    const st = questStatus(tab.status, pending, heroes);
     const on = sp.active && tab.active;
     const sessionTitle = tab.named ? tab.name : heroes.find(a => a.title?.trim() && a.title !== a.program?.name)?.title;
     const name = sessionTitle || t("questN", tab.index);
