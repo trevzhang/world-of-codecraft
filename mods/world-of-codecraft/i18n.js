@@ -79,7 +79,6 @@ const S = {
     // board
     markRead: "Mark as Read", markUnread: "Mark as Unread", unread: "unread",
     questN: (n) => `Quest #${n}`,
-    questTip: (n, name, panes) => `Quest ${n}: ${name}${panes > 1 ? ` (${panes} sessions)` : ""} (click: show it)`,
     goThere: "(click: go there)",
     sessions: (n) => `${n} ${n === 1 ? "session" : "sessions"}`,
     heroes: (n) => `${n} ${n === 1 ? "hero" : "heroes"}`,
@@ -164,7 +163,6 @@ const S = {
     workshopTip: "Retour à l'atelier : le terminal occupe la fenêtre, le village passe en bas (ctrl-shift-i)",
     markRead: "Marquer comme lu", markUnread: "Marquer comme non lu", unread: "non lu(s)",
     questN: (n) => `Quête n° ${n}`,
-    questTip: (n, name, panes) => `Quête ${n} : ${name}${panes > 1 ? ` (${panes} sessions)` : ""} — clic : l'afficher`,
     goThere: "— clic : y aller",
     sessions: (n) => `${n} ${n === 1 ? "session" : "sessions"}`,
     heroes: (n) => `${n} héros`,

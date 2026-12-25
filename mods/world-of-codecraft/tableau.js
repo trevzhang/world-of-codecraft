@@ -48,11 +48,12 @@ export default class Tableau {
   quest(sp, tab, heroes, rows, pending) {
     const st = questStatus(tab.status, pending);
     const on = sp.active && tab.active;
-    const name = tab.named ? tab.name : (heroes[0]?.title && heroes[0].title !== heroes[0].program?.name ? heroes[0].title : t("questN", tab.index));
+    const sessionTitle = tab.named ? tab.name : heroes.find(a => a.title?.trim() && a.title !== a.program?.name)?.title;
+    const name = sessionTitle || t("questN", tab.index);
     const fg = on ? P.ink2 : st === "blocked" ? "#ffd8cc" : P.cream;
     let line = h_flex().id(`quete-${tab.id}`).relative().flex_none().h(ROW).pl(5).pr(4).gap(6).items_center().rounded(2).cursor_pointer()
       .bg(on ? P.parch : st === "blocked" ? "#3a1216" : "#00000000").hover((s) => s.bg(on ? P.parch : "#ffffff10"))
-      .tooltip(t("questTip", tab.index, tab.name, tab.panes))
+      .when(Boolean(sessionTitle), el => el.tooltip(sessionTitle))
       .child(div().w(16).flex_none().flex().justify_center().child(mark(st) ?? (st ? gem(st, true) : div().size(5).rounded(1).bg(on ? P.inkSoft : P.faint))))
       .child(txt(clip(name, 32), 15, fg, on ? 800 : 700).flex_1().min_w(0).truncate())
       .when(tab.panes > 1, (e) => e.child(txt(`×${tab.panes}`, 14, on ? P.inkSoft : P.dim, 700).flex_none()))

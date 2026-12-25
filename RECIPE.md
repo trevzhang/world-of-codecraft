@@ -82,6 +82,8 @@ the clock. The art is original: it imitates no existing game.
   - a district card: `space.select`
   - a tab row: call `tab.select` by ID directly. Selecting the district first can
     acknowledge an unseen completion in its previously active tab.
+    On hover show the full custom tab name or agent title, without numbering or instructions.
+    Skip the tooltip if only a generated quest number is available.
     Clicking the current row again clears its manual unread mark without leaving.
   - drag a row at least 5 px within the district to reorder with `tab.move`.
     Dim the source, show a gold insertion line, and scroll near the viewport edges.
