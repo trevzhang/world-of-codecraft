@@ -82,6 +82,7 @@ the clock. The art is original: it imitates no existing game.
   - a district card: `space.select`
   - a tab row: call `tab.select` by ID directly. Selecting the district first can
     acknowledge an unseen completion in its previously active tab.
+    Clicking the current row again clears its manual unread mark without leaving.
   - drag a row at least 5 px within the district to reorder with `tab.move`.
     Dim the source, show a gold insertion line, and scroll near the viewport edges.
   - right-click a row to toggle its unread mark in a popup without selecting it.

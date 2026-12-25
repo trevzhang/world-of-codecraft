@@ -18,7 +18,7 @@ export function questStatus(status, pending) {
   return status === "done" ? "idle" : status;
 }
 
-// A manual flag set on the visible quest survives until we leave and return.
+// Navigation clears a manual flag on entry. Explicit clicks are handled by QuestDrag.
 // A local acknowledgement only applies to the specific completion we saw.
 export function reconcile(marks, spaces, heroes, ready, active, previous) {
   const tabs = new Map(spaces.flatMap(s => s.tabs.map(t => [t.id, t])));

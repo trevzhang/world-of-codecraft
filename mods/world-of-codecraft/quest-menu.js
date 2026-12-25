@@ -8,6 +8,14 @@ import { completion, reconcile, unread } from "./quests.js";
 const KEY = "wocc.questMarks";
 export const questMarks = () => shared(KEY) ?? {};
 
+export function markRead(tab, machine) {
+  const marks = { ...questMarks() };
+  const read = completion(tab, agents());
+  if (read) marks[tab.id] = { machine, read };
+  else delete marks[tab.id];
+  setShared(KEY, marks);
+}
+
 // Observe actual navigation (including shortcuts and Prev/Next) in the header,
 // which stays mounted even when the district list is hidden.
 export function syncMarks(header, list, heroes) {
@@ -35,12 +43,8 @@ export class QuestMenu {
       .on_click(() => {
         const live = spaces().find(s => s.id === sp?.id)?.tabs.find(t => t.id === tabId);
         if (live) {
-          const marks = { ...questMarks() };
-          const read = completion(live, agents());
-          if (!pending) marks[tabId] = { machine: sp.machine, manual: true };
-          else if (read) marks[tabId] = { machine: sp.machine, read };
-          else delete marks[tabId];
-          setShared(KEY, marks);
+          if (pending) markRead(live, sp.machine);
+          else setShared(KEY, { ...questMarks(), [tabId]: { machine: sp.machine, manual: true } });
         }
         closeOverlay(overlay);
       });

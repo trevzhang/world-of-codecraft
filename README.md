@@ -44,7 +44,7 @@ the terminal. Ctrl+Shift+J follows the same button in all three modes.
   Reordering uses Herdr's tab order and keeps the current quest open.
 - Right-click a quest and choose **Mark as Unread** or **Mark as Read**.
   The gold question mark stays until you open that quest. If it is already open,
-  leave and come back to clear it. A blocked hero keeps its alert icon.
+  click its row again or leave and come back to clear it. A blocked hero keeps its alert icon.
 - The unread count includes each visible quest once, even if several heroes have
   finished. Reading a completion through this menu only changes the board.
   Hero status and the top alert still follow Herdr.

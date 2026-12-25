@@ -2,6 +2,7 @@ import { ScrollHandle } from "gpui-base";
 import { div } from "gpui-kit";
 import { openOverlay, run, settings, spaces } from "herdr";
 import { insertion, STEP } from "./quests.js";
+import { markRead, questMarks } from "./quest-menu.js";
 import { P } from "./ui.js";
 
 const visible = sp => sp.tabs.filter(tab => !tab.settled || tab.active);
@@ -92,8 +93,12 @@ export class QuestDrag {
     if (rows.length !== d.rows.length || rows.some((r, i) => r.id !== d.rows[i].id)) return;
     const y = p.y / d.zoom + this.scroll.offset().y - d.top;
     if (!d.moving) {
+      if (Math.floor(y / STEP) !== d.from) return;
+      const tab = rows[d.from];
+      // Reselecting the current quest produces no focus transition for syncMarks.
+      if (sp.active && tab.active && questMarks()[tab.id]?.manual) markRead(tab, sp.machine);
       // Select directly. Selecting the space first acknowledges its previous quest.
-      if (Math.floor(y / STEP) === d.from) run("tab.select", { id: d.id });
+      run("tab.select", { id: d.id });
       return;
     }
     const target = insertion(rows, d.from, y);
