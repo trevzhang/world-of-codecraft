@@ -216,9 +216,8 @@ export default class Place {
     const suffix = night ? "-n" : "";
     // the feet point moves (natively, linear, over the rest of the leg); everything hangs from it
     let el = div().id(`unite-${a.address}`).absolute().left(Math.round(u.leg ? u.leg.b[0] : u.x)).top(Math.round(u.leg ? u.leg.b[1] : u.y)).w(0).h(0);
-    // always declared (16 ms when standing): GPUI animates only changes made after the transition exists,
-    // so adding it on the render that sets the first leg's target made that leg jump
-    {
+    // Prime transitions before the first walking leg, but never interpolate a static jump.
+    if (this.live) {
       const dur = u.leg ? Math.max(16, u.leg.t1 - t) : 16;
       el = el.transition("left", { duration: dur, easing: "linear" }).transition("top", { duration: dur, easing: "linear" });
     }
@@ -227,9 +226,12 @@ export default class Place {
     if (st === "blocked" && !u.leg) el = el.child(image(`${MONDE}/ring-blocked.png`).absolute().left(-30).top(-17).w(60).h(33).when(this.live, (e) => e.loop("opacity", { from: 0.2, to: 1, period: 460 })));
     if (st === "done" && !u.leg) el = el.child(image(`${MONDE}/ring-done.png`).absolute().left(-30).top(-17).w(60).h(33).when(this.live, (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
 
-    // the sprite: every frame of the anim stacked (preloaded), only the current one shown
+    // Static mode needs just the current pose. Live mode preloads the frame stack.
     let body;
-    if (an.frames) {
+    if (an.frames && !this.live) {
+      body = image(`${ART}/heros/${u.key}/${an.name}/00${suffix}.png`)
+        .absolute().left(-ax).top(-ay).w(w).h(hh);
+    } else if (an.frames) {
       const dir = `${ART}/heros/${u.key}/${an.name}`;
       const k = animate ? Math.floor(((t + (hash(a.address) % 997)) / 1000) * an.info.fps) % an.info.n : 0;
       body = div().absolute().left(-ax).top(-ay).w(w).h(hh)
@@ -349,7 +351,7 @@ export default class Place {
   // ---------------------------------------------------------------- the panel
 
   /** Immersive layout: the command panel is another block (commande.js, role "commande"). Tell it where the
-   *  camera and the units are (store key wocc.view, only when it changes, at most every 300 ms) and obey its
+   *  camera and the units are (store key wocc.view, throttled only during animation) and obey its
    *  minimap clicks (wocc.goto). */
   bridge(units, vw) {
     const g = shared("wocc.goto");
@@ -362,7 +364,7 @@ export default class Place {
     const view = { cam: Math.round(this.cam(vw)), vw: Math.round(vw), dots: units.map((u) => [Math.round(u.x / 8) * 8, Math.round(u.y / 8) * 8, u.a.status]) };
     const key = JSON.stringify(view);
     const now = Date.now();
-    if (key !== this.viewKey && now - (this.viewAt ?? 0) > 300) { this.viewKey = key; this.viewAt = now; setShared("wocc.view", view); }
+    if (key !== this.viewKey && (!this.live || now - (this.viewAt ?? 0) > 300)) { this.viewKey = key; this.viewAt = now; setShared("wocc.view", view); }
   }
 
   minimap(units, vw) {
@@ -470,13 +472,17 @@ export default class Place {
     // immersive layout: the command panel is its own block (role "commande"), the village takes the full width
     const imm = Boolean(props()?.immersion);
     const vw = Math.max(200, this.w - (imm ? 0 : PANEL));
-    if (imm) this.bridge(units, vw);
-    if (sel && sel.a.address !== this.lastFocus) {
+    const changed = sel && sel.a.address !== this.lastFocus;
+    if (changed) {
       this.lastFocus = sel.a.address;
-      this.manual = false; // a new selection takes the camera back
-      this.camX = sel.x - vw / 2; // glide to the selected unit
-      if (imm) this.camY = sel.y - 60 - (this.h ?? WORLD.h) / 2; // and bring the village back into view
-    } else if (sel?.leg && !this.manual) this.camX = sel.x - vw / 2; // and follow it while it walks
+      this.manual = false;
+    }
+    // Static heroes jump without a walking leg or a later frame to catch up.
+    if (sel && !this.manual && (changed || !this.live || sel.leg)) {
+      this.camX = sel.x - vw / 2;
+      if (imm && (changed || !this.live)) this.camY = sel.y - 60 - (this.h ?? WORLD.h) / 2;
+    }
+    if (imm) this.bridge(units, vw);
     const camX = this.cam(vw);
 
     // frame animation: visible units with frames, or any walking unit
@@ -520,7 +526,7 @@ export default class Place {
 
     // the camera glides (650 ms) except while the view is dragged, where it follows the pointer
     const layer = (id) => div().id(id).absolute().top(worldTop).left(-camX).w(WORLD.w).h(WORLD.h)
-      .transition("left", glide).transition("top", glide);
+      .when(this.live, el => el.transition("left", glide).transition("top", glide));
     const world = layer("monde")
       .when(imm, (el) => el.children(band("nord", -EXT.nord)).children(band("sud", WORLD.h)))
       .children(TILES.map((tl) => image(`${MONDE}/jour-${tl.k}.png`).absolute().left(tl.x).top(0).w(tl.w).h(WORLD.h)))

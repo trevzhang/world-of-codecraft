@@ -147,8 +147,10 @@ the clock. The art is original: it imitates no existing game.
   river, a treasury of up to 5 coins (account A's week left, cduo only) and fair pennants the
   day before the weekly reset.
 - **« Animations » toggle** under the minimap (store key `wocc.anim`, default on). Off:
-  heroes stand on still frames, no walking, no scenes, enemies, village life or smoke, and
-  no activity polling (about 10 % of a core instead of 27 % on an M2 Pro).
+  each hero jumps to its current spot and shows one still frame for its status.
+  The camera follows the selected hero immediately unless the user has panned.
+  Selecting a different hero resumes tracking. Walking, scenes, enemies, village
+  life, smoke and activity polling stay off.
 
 ## Immersive mode
 
@@ -236,7 +238,7 @@ a hidden one keeps no timers. The layout sets no terminal text size, so Herdr's 
 
 - **Depth:** units sort by their y position. Front cut-outs of buildings are drawn
   again above units standing behind them.
-- **Frame swaps:** all frames of the current animation are stacked at opacity 0/1, so
+- **Frame swaps:** with animations on, all frames of the current animation are stacked at opacity 0/1, so
   a swap never loads an image.
 - **Breathing:** heroes without frames show the standing sprite with a native 1 px
   breathing loop.
