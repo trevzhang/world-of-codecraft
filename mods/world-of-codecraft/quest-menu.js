@@ -1,3 +1,4 @@
+import { terminalUnit } from "./terminal-units.js";
 import { visibleQuests } from "./quest-nav.js";
 import { changeHeroRow } from "./hero-menu.js";
 import { div } from "gpui-kit";
@@ -31,7 +32,7 @@ export function reminders(list, heroes, marks = questMarks()) {
     if (!hero) {
       terminals ??= panes();
       const p = terminals.find(p => p.tab === tab.id && p.terminal);
-      if (p) hero = { address:p.terminal, pane:p.pane, program:p.program, guard:true, tab:tab.id, status:"garde" };
+      hero = terminalUnit(p);
     }
     result.push({ tab, hero, machine:space.machine });
   }

@@ -12,7 +12,7 @@ import { gradient } from "./kit.js";
 import { t } from "./i18n.js";
 import { P, frame, frameT, bar, txt, title, button, gem, mark, portraitCard } from "./ui.js";
 
-const TONE = { blocked: P.blocked, done: P.done, working: P.working, idle: P.idle, garde: P.guard };
+const TONE = { blocked: P.blocked, done: P.done, working: P.working, idle: P.idle, starting: P.gold, garde: P.guard };
 export const MINI_INSET = 38; // the minimap is PANEL - 38 wide (frame 14 x 2 + iron frame 5 x 2)
 
 function heading(text) {
@@ -73,21 +73,22 @@ export function commandPanel(width, minimap, sel, anim = null) {
 // ------------------------------------------------------------------ the panel as its own block
 
 import { image } from "gpui-kit";
-import { agents, focused, shared, setShared, props } from "herdr";
-import { heroOf, guards, C as KC } from "./kit.js";
+import { agents, panes, focused, shared, setShared, props } from "herdr";
+import { heroOf, C as KC } from "./kit.js";
+import { terminalUnit } from "./terminal-units.js";
 import { DEMO_SELECTED } from "./demo.js";
 import { WORLD } from "./monde-data.js";
 
 const MONDE = "mods/world-of-codecraft/art/monde";
-const DOT = { blocked: KC.quest, done: KC.gold, working: "#7dff6a", idle: "#cfc8da", garde: "#9aa4b1" };
+const DOT = { blocked: KC.quest, done: KC.gold, working: "#7dff6a", idle: "#cfc8da", starting: KC.gold, garde: "#9aa4b1" };
 
-/** The selected unit, as place.js picks it: the focused agent, else the focused shell. */
+/** The selected unit, as place.js picks it: the focused terminal, even before its agent reports. */
 export function selectedUnit() {
   if (props()?.demo) return { a: DEMO_SELECTED, h: heroOf(DEMO_SELECTED.address, DEMO_SELECTED.program) };
   const want = focused()?.terminal;
   if (!want) return null;
   const a = agents().find((x) => x.address === want)
-    ?? guards(want).find((x) => x.address === want);
+    ?? terminalUnit(panes().find(p => p.terminal === want));
   return a ? { a, h: heroOf(a.address, a.program, a.pane) } : null;
 }
 

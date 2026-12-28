@@ -16,7 +16,8 @@ import { heroMenu } from "./hero-menu.js";
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, spaces, run, setAgentOrder, props, focused, layout, shared, setShared } from "herdr";
-import { UI, C, hash, clip, heroOf, heroTitle, guards, QUEST, sky, stop } from "./kit.js";
+import { UI, C, hash, clip, heroOf, heroTitle, QUEST, sky, stop } from "./kit.js";
+import { guards } from "./terminal-units.js";
 import { WORLD, TILES, FRONTS } from "./monde-data.js";
 import { HEROES } from "./heros-data.js";
 import { SPOTS, FIRE, REST, ROAD, BUILDINGS, market, SMOKE, GLOWS, LISIERE } from "./lieux.js";
@@ -380,7 +381,7 @@ export default class Place {
 
   minimap(units, vw) {
     const mw = PANEL - MINI_INSET, k = mw / WORLD.w, mh = Math.round(WORLD.h * k);
-    const col = { blocked: C.quest, done: C.gold, working: "#7dff6a", idle: "#cfc8da", garde: "#9aa4b1" };
+    const col = { blocked: C.quest, done: C.gold, working: "#7dff6a", idle: "#cfc8da", starting: C.gold, garde: "#9aa4b1" };
     const view = (vw / WORLD.w) * mw;
     const vx = (this.cam(vw) / WORLD.w) * mw;
     return div().id("minicarte").relative().w(mw).h(mh).flex_none().cursor_pointer()
@@ -475,7 +476,7 @@ export default class Place {
     if (!props()?.demo) setAgentOrder(order.map((a) => a.address));
     const want = focused()?.terminal;
     const pending = props()?.demo ? [] : reminders(spaces(), list);
-    const gs = props()?.demo ? [] : guards(want, pending);
+    const gs = props()?.demo ? [] : guards(want, pending, list);
     const byTab = new Map(pending.map(q => [q.tab.id, q]));
     for (const a of [...order, ...gs]) {
       const q = byTab.get(a.tab);
@@ -485,7 +486,7 @@ export default class Place {
     this.act.watch(cx, order, this.hidden(), !this.live);
     const units = this.units([...order, ...gs], t);
 
-    // the selected unit = the focused agent (or the focused shell)
+    // the selected unit = the focused terminal
     const sel = units.find(u => props()?.demo ? u.a.focused : u.a.address === want) ?? null;
     // immersive layout: the command panel is its own block (role "commande"), the village takes the full width
     const imm = Boolean(props()?.immersion);

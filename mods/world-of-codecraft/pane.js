@@ -7,11 +7,12 @@ import { heroMenu } from "./hero-menu.js";
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { panes, props, run } from "herdr";
-import { heroOf, heroTitle, CLASSES, RACE_FR, QUEST, folder } from "./kit.js";
+import { heroOf, heroTitle, QUEST, folder } from "./kit.js";
+import { terminalUnit } from "./terminal-units.js";
 import { t } from "./i18n.js";
 import { P, bar, txt, gem, mark, portrait, iconButton } from "./ui.js";
 
-const TONE = { blocked: P.blocked, done: P.done, working: P.working, idle: P.idle };
+const TONE = { blocked: P.blocked, done: P.done, working: P.working, idle: P.idle, starting: P.gold };
 
 export default class PaneHead {
   init() {}
@@ -20,9 +21,9 @@ export default class PaneHead {
     const me = props()?.pane;
     const p = panes().find((x) => x.pane === me);
     if (!p) return div().size_full().relative().children(bar("entete"));
-    const isHero = Boolean(p.terminal) && (p.status || p.program?.shell);
-    const h = isHero ? heroOf(p.terminal, p.program, p.pane) : null;
-    const st = p.status;
+    const unit = terminalUnit(p);
+    const h = unit ? heroOf(unit.address, unit.program, unit.pane) : null;
+    const st = unit?.status === "garde" ? null : unit?.status;
     const btn = (ic, cmd, tip, danger) => iconButton(`${ic}-${me}`, ic, () =>
       run(cmd, cmd === "pane.split" ? { pane: me, direction: ic === "split-r" ? "right" : "down" } : { pane: me }), tip, danger);
     const where = folder(p.cwd);

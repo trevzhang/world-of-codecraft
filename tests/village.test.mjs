@@ -311,3 +311,46 @@ test("the header counts visible unread tabs, keeps blocked priority and opens ma
   assert.ok(labels.some(label=>label.endsWith("is waiting")));
   for (const key of ["spaces","wocc.questMarks","lastRun"]) delete state[key];
 });
+
+for (const immersion of [false, true]) {
+  test(`terminal identity survives agent startup and exit (immersion=${immersion})`, () => {
+    const {render} = village(immersion);
+    const board = new Tableau();
+    board.init();
+    state.selected = "t22";
+    state.props = {pane:"p22"};
+    state["wocc.heroes"] = {p22:{id:"jaina"},p3:{id:"malfurion"}};
+    const tab = {id:"A",panes:2,index:1,active:true};
+    state.spaces = [{id:"S",index:1,name:"GPT",active:true,tabs:[tab]}];
+    const other = {address:"t3",pane:"p3",space:"S",tab:"A",program:{key:"codex"}};
+    const shell = {key:"zsh",shell:true}, codex = {key:"codex",agent:true,name:"Codex"};
+    for (const [program,status,word] of [
+      [shell,null,"On guard"], [{key:"node"},null,"On guard"],
+      [codex,null,"Starting…"], [codex,"idle","Resting"], [codex,"working","On a quest"],
+      [shell,null,"On guard"], [{key:"claude",agent:true},null,"Starting…"], [shell,null,"On guard"]
+    ]) {
+      const p = {pane:"p22",terminal:"t22",space:"S",tab:"A",focused:true,program,status};
+      state.panes = [p];
+      state.heroes = status ? [other,{...p,address:p.terminal}] : [other];
+      labels.length = 0;
+      render("idle");
+      assert.ok(nodes.has("unite-t22"), program.key);
+      assert.ok(!labels.includes("No unit selected"));
+      assert.equal(reminders(state.spaces,state.heroes).length,0);
+      board.render();
+      assert.ok(nodes.has("hero-t22"));
+      new PaneHead().render();
+      assert.ok(nodes.has("hero-p22"));
+      labels.length = 0;
+      focusPanel();
+      assert.ok(labels.includes("Jaina Proudmoore"));
+      assert.ok(labels.includes(word), word);
+      state.selected = "t3";
+      assert.equal(selectedUnit().h.name,"Malfurion Stormrage");
+      state.selected = "t22";
+    }
+    state.panes = [{pane:"p22",terminal:null}];
+    assert.equal(selectedUnit(), null);
+    for (const key of ["spaces","panes","props","wocc.heroes"]) delete state[key];
+  });
+}

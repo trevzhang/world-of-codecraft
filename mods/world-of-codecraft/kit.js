@@ -5,7 +5,7 @@
 import { div, image, svg, PathBuilder, Background } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { profiles } from "./roster.js";
-import { home, shared, readTextFile, panes } from "herdr";
+import { home, shared, readTextFile } from "herdr";
 import { t, tbl } from "./i18n.js";
 
 export const ART = "mods/world-of-codecraft/art";
@@ -97,20 +97,6 @@ export const heroTitle = (h) => `${h.name}, ${heroDesc(h)}`;
 
 /** Per state: `mot` (the short word) and `fr` (the chronicle verb), in the current language. */
 export const QUEST = tbl("quest");
-
-/** Shell terminals (not agents) of every tab: the warriors on guard at the forge. */
-export function guards(want, pending = []) {
-  const shells = panes().filter(p => p.terminal && !p.status && p.program?.shell);
-  const visible = shells.slice(0, 4);
-  const active = shells.find(p => p.terminal === want);
-  if (active && !visible.includes(active)) visible[3] = active;
-  const result = visible.map(p => ({ address: p.terminal, pane: p.pane, tab: p.tab, guard: true,
-    status: "garde", program: p.program, focused: p.focused }));
-  for (const {hero} of pending) {
-    if (hero?.guard && !result.some(a => a.address === hero.address)) result.push(hero);
-  }
-  return result;
-}
 
 // ------------------------------------------------------------------ time
 

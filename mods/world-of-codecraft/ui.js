@@ -117,6 +117,7 @@ export function iconButton(id, icon, onClick, tip, danger) {
 /** A status gem (working emerald, blocked ruby, done topaz, idle moonstone); blocked flashes. */
 export function gem(st, small = false) {
   const s = small ? 15 : 18;
+  if (st === "starting") return pic(`gemme-done${small ? "-s" : ""}`, s, s);
   if (!["working", "blocked", "done", "idle"].includes(st)) return div().size(s).flex_none();
   let g = pic(`gemme-${st}${small ? "-s" : ""}`, s, s);
   if (st === "blocked") g = g.loop("opacity", { from: 0.35, to: 1, period: 520 });
