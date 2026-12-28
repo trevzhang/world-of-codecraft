@@ -1,3 +1,4 @@
+import { heroMenu } from "./hero-menu.js";
 // La place (bottom strip): Valbrume seen from above, isometric pixel art (direction A, v3).
 // Left, the RTS-style command panel: minimap (click to move the camera) and the selected unit.
 // Right, the village: the static world (ground, buildings, props, shadows, night lights) is baked
@@ -151,9 +152,11 @@ export default class Place {
     const goals = new Map();
     const want = list.map((a) => {
       const h = a.demoHero ? { ...heroOf(a.address, a.program, a.pane), race: RACE_FR[a.demoHero.split("-")[0]], cls: CLS_FR[a.demoHero.split("-")[1]] } : heroOf(a.address, a.program, a.pane);
+      // Cosmetic choices never change the agent's building, route or activity.
+      const key = a.demoHero ?? h.profile?.model ?? `${RACE_EN[h.race]}-${CLS_EN[h.cls]}`;
       const scout = a.status === "working" && this.act.scene(a.address) === "eclaire" && LISIERE[WORK[h.cls]];
       const group = a.status === "idle" ? "repos" : scout ? `lisiere-${WORK[h.cls]}` : WORK[h.cls];
-      return { a, h, group, spots: group === "repos" ? REST : scout ? LISIERE[WORK[h.cls]] : SPOTS[group] };
+      return { a, h, key, group, spots: group === "repos" ? REST : scout ? LISIERE[WORK[h.cls]] : SPOTS[group] };
     });
     // keep a unit on its current spot when it stays in the same group (no shuffling)
     for (const u of want) {
@@ -178,7 +181,7 @@ export default class Place {
       else if (m.goal.join() !== goal.join() && !this.live) { m.x = goal[0]; m.y = goal[1]; m.goal = goal; m.group = u.group; m.legs = []; }
       else if (m.goal.join() !== goal.join()) {
         const here = this.pos(m, t);
-        const speed = HEROES[`${RACE_EN[u.h.race]}-${CLS_EN[u.h.cls]}`]?.speed ?? 42;
+        const speed = HEROES[u.key]?.speed ?? 42;
         const pts = route([here.x, here.y], goal);
         m.legs = [];
         let t0 = t;
@@ -191,7 +194,7 @@ export default class Place {
       }
       if (m.legs.length && t >= m.legs[m.legs.length - 1].t1) m.legs = [];
       const p = this.pos(m, t);
-      out.push({ a: u.a, h: u.h, x: p.x, y: p.y, leg: p.leg, key: `${RACE_EN[u.h.race]}-${CLS_EN[u.h.cls]}` });
+      out.push({ a: u.a, h: u.h, x: p.x, y: p.y, leg: p.leg, key: u.key });
     }
     for (const k of [...this.mob.keys()]) if (!alive.has(k)) this.mob.delete(k);
     return out;
@@ -246,10 +249,10 @@ export default class Place {
     el = el.child(body);
 
     // hit box, tooltip, click
-    el = el.child(div().id(`clic-${a.address}`).absolute().left(-ax).top(-ay).w(w).h(hh).cursor_pointer()
-      .tooltip((h.profile ? h.profile.tip + "\n" : "") + tr("unitTip", heroTitle(h), h.prog, `${a.space_name ?? ""} › ${a.tab_name ?? ""}`, QUEST[st]?.mot ?? tr("onGuardTerm")))
+    el = el.child(heroMenu(div().id(`clic-${a.address}`).absolute().left(-ax).top(-ay).w(w).h(hh).cursor_pointer()
+      .tooltip((h.profile ? h.tip + "\n" : "") + tr("unitTip", heroTitle(h), h.prog, `${a.space_name ?? ""} › ${a.tab_name ?? ""}`, QUEST[st]?.mot ?? tr("onGuardTerm")))
       .on_mouse_down("left", stop)
-      .on_click(() => (a.guard ? run("pane.focus", { pane: a.pane }) : run("agent.focus", { terminal: a.address }))));
+      .on_click(() => (a.guard ? run("pane.focus", { pane: a.pane }) : run("agent.focus", { terminal: a.address }))), a.pane));
 
     const head = -ay;
     if (st === "blocked" && !u.leg) {

@@ -7,8 +7,8 @@ import { t } from "./i18n.js";
 
 export class HeroPicker {
   render() {
-    const { tabId, overlay } = props() ?? {};
-    const targets = panes().filter(p => p.tab === tabId && p.terminal);
+    const { tabId, overlay, paneId } = props() ?? {};
+    const targets = panes().filter(p => p.tab === tabId && p.terminal && (!paneId || p.pane === paneId));
     const target = targets.find(p => p.pane === this.pane)
       ?? targets.find(p => p.focused) ?? targets[0];
     const assignments = shared(KEY) ?? {};

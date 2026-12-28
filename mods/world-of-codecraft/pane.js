@@ -1,3 +1,4 @@
+import { heroMenu } from "./hero-menu.js";
 // A pane's header: a stitched leather band between iron brackets (gold and topaz when the
 // pane has the keyboard). The hero who works in it (framed portrait, name, class, program),
 // its quest state as a gem, the folder, and embossed iron buttons: split right, split down,
@@ -29,8 +30,8 @@ export default class PaneHead {
       .on_click(() => run("pane.focus", { pane: me }))
       .children(bar(p.focused ? "entete-focus" : "entete"))
       .child(h_flex().absolute().left(16).right(16).top(0).h(28).gap(7).items_center()
-        .when(Boolean(h), (el) => el.child(portrait(h, 26)))
-        .child(txt(h ? heroTitle(h) : p.title || t("scroll"), 16, p.focused ? P.goldHi : P.cream, 800).min_w(0).truncate().when(Boolean(h?.profile), e => e.tooltip(h.profile.tip)))
+        .when(Boolean(h), (el) => el.child(heroMenu(portrait(h, 26).id("hero-" + me), me)))
+        .child(txt(h ? heroTitle(h) : p.title || t("scroll"), 16, p.focused ? P.goldHi : P.cream, 800).min_w(0).truncate().when(Boolean(h?.profile), e => e.tooltip(h.tip)))
         .when(Boolean(h), (el) => el.child(txt(`· ${h.prog}`, 14, P.muted, 700).flex_none()))
         .when(Boolean(st), (el) => el.child(h_flex().flex_none().gap(3).items_center().pl(2).pr(6).h(20).rounded(2).bg("#0e0a0ccc")
           .child(mark(st) ?? gem(st, true))

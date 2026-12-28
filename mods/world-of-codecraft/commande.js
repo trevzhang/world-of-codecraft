@@ -1,3 +1,4 @@
+import { heroMenu } from "./hero-menu.js";
 // The command panel (left part of the bottom strip), drawn for place.js: a carved oak frame,
 // "Map of Valbrume" (the minimap from place.js, in a small iron frame), the « Animations »
 // toggle, and "Selected unit": the focused hero full-length in a gold portrait frame, name, class,
@@ -35,7 +36,7 @@ function card(sel, compact = false) {
   const quest = a.tab_name && well(div().px(5).py(1).rounded(2), {}).child(txt(t("questTab", a.tab_name), 14, P.parch, 700).truncate());
   const details = v_flex().flex_1().min_w(0).gap(3)
     .when(!h.profile, el => el.child(title(h.name, 19, P.goldHi).truncate()))
-    .child(txt(heroDesc(h), compact ? 14 : 15, P.cream, 700).truncate().tooltip(h.profile?.tip ?? heroDesc(h)))
+    .child(txt(heroDesc(h), compact ? 14 : 15, P.cream, 700).truncate().tooltip(h.tip ?? heroDesc(h)))
     .child(txt(h.prog, 14, P.muted, 700).truncate())
     .child(h_flex().gap(4).items_center().child(mark(st) ?? gem(st, true)).child(txt(word, compact ? 13 : 15, TONE[st] ?? P.idle, 800).truncate().tooltip(word)));
   if (!compact && !h.profile) details.when(Boolean(quest), (el) => el.child(quest)).child(actions);
@@ -44,7 +45,7 @@ function card(sel, compact = false) {
   // Keep both buttons and the quest readable even in a 200px sidebar.
   if (compact || h.profile) {
     return v_flex().gap(5)
-      .when(Boolean(h.profile), el => el.child(txt(h.name, 17, P.goldHi, 800).truncate().tooltip(h.profile.tip)))
+      .when(Boolean(h.profile), el => el.child(txt(h.name, 17, P.goldHi, 800).truncate().tooltip(h.tip)))
       .child(row)
       .when(Boolean(quest), (el) => el.child(quest))
       .child(actions.justify_center());
@@ -67,8 +68,7 @@ export function commandPanel(width, minimap, sel, anim = null) {
       .child(heading(t("map")))
       .child(div().relative().flex_none().self_start().p(5).bg("#0c0a0e").child(minimap).children(frame("fin")))
       .when(Boolean(anim), (el) => el.child(toggle(anim)))
-      .child(heading(t("selected")))
-      .child(card(sel)))
+      .child(selectedPanel(sel)))
     .children(frame("cadre"));
 }
 
@@ -93,10 +93,17 @@ export function selectedUnit() {
   return a ? { a, h: heroOf(a.address, a.program, a.pane) } : null;
 }
 
-export function focusPanel() {
-  return v_flex().flex_none().h(224).gap(6)
+function selectedPanel(sel, compact = false) {
+  const panel = v_flex().id("selected-unit").gap(6)
+    .when(compact, el => el.flex_none().h(224))
+    .when(!compact, el => el.flex_1().min_h(0))
     .child(heading(t("selected")))
-    .child(card(selectedUnit(), true));
+    .child(card(sel, compact));
+  return heroMenu(panel, sel?.a.pane);
+}
+
+export function focusPanel() {
+  return selectedPanel(selectedUnit(), true);
 }
 
 /** Role "commande" (immersive layout): the command panel beside the terminal, under the board. The village

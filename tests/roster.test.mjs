@@ -26,3 +26,21 @@ test("manual assignments survive reorder, replacement terminals and offline mach
   assert.deepEqual(choose(next, []), { remote: old.remote });
   assert.deepEqual(allocate(next, [], new Set([null, "remote"]), () => 0), {});
 });
+
+import { existsSync } from "node:fs";
+import { HEROES } from "../mods/world-of-codecraft/heros-data.js";
+
+test("each mapped worker has day and night frames for every pose and direction", () => {
+  for (const key of new Set(roster.map(p => p.model))) {
+    const model = HEROES[key];
+    assert.ok(model, key);
+    for (const pose of ["idle","work","rest","walk_dl","walk_dr","walk_ul","walk_ur"]) {
+      const anim = model.anims[pose];
+      assert.ok(anim?.n > 1, key + " " + pose);
+      for (let i=0; i<anim.n; i++) for (const suffix of ["","-n"]) {
+        const file = `../mods/world-of-codecraft/art/heros/${key}/${pose}/${String(i).padStart(2,"0")}${suffix}.png`;
+        assert.ok(existsSync(new URL(file,import.meta.url)), file);
+      }
+    }
+  }
+});

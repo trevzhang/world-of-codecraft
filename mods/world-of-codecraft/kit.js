@@ -88,7 +88,7 @@ export function heroOf(address, program, pane) {
   const cls = classOf(program);
   const list = NAMES[race];
   const name = list[(h >>> 5) % list.length];
-  return { race, cls, profile, name: profile?.name ?? name, prog: program?.name ?? "agent", sprite: `${ART}/h-${race}-${cls}`, item: CLASSES[cls].item };
+  return { race, cls, profile, tip: profile ? profile.tip + "\n" + t("changeTip") : null, name: profile?.name ?? name, prog: program?.name ?? "agent", sprite: `${ART}/h-${race}-${cls}`, item: CLASSES[cls].item };
 }
 
 /** "Orc mage" / "mage orque". */

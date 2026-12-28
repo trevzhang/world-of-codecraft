@@ -1,3 +1,4 @@
+import { heroMenu } from "./hero-menu.js";
 // The board (left column): every district (space) of the village at a glance, in a carved
 // oak frame with gold corners. Each district is a small iron-framed card (gold when shown,
 // red lacquer when a hero needs you) with, without clicking: its banner and name, how many
@@ -59,7 +60,7 @@ export default class Tableau {
       .child(div().w(16).flex_none().flex().justify_center().child(mark(st) ?? (st ? gem(st, true) : div().size(5).rounded(1).bg(on ? P.inkSoft : P.faint))))
       .child(txt(clip(name, 32), 15, fg, on ? 800 : 700).flex_1().min_w(0).truncate())
       .when(tab.panes > 1, (e) => e.child(txt(`×${tab.panes}`, 14, on ? P.inkSoft : P.dim, 700).flex_none()))
-      .child(h_flex().flex_none().gap(2).children(portraits.slice(0, 3).map((a) => portrait(heroOf(a.address, a.program, a.pane), 22))))
+      .child(h_flex().flex_none().gap(2).children(portraits.slice(0, 3).map((a) => heroMenu(portrait(heroOf(a.address, a.program, a.pane), 22).id("hero-" + a.address), a.pane))))
       .when(portraits.length > 3, (e) => e.child(txt(`+${portraits.length - 3}`, 14, on ? P.inkSoft : P.dim, 700).flex_none()));
     if (on) line = line.child(div().absolute().left(0).top(0).bottom(0).w(2).bg(P.wax));
     return this.drag.row(line, sp, tab, rows);

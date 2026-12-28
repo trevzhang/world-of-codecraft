@@ -52,7 +52,7 @@ the clock. The art is original: it imitates no existing game.
 
 ## How it behaves
 
-- **The animated worker and workplace follow the program**
+- **The workplace and activity follow the program**
   - Claude Code: Mage, at the Mage Tower
   - Codex: Artificer, at the Forge Workshop
   - Gemini: Priest, at the Temple of Dawn
@@ -64,7 +64,10 @@ the clock. The art is original: it imitates no existing game.
   assigning a least-used hero to each new pane. The right-click menu opens a
   per-pane picker. Manual picks may repeat. Keep the roster order aligned with
   the 6 by 4 portrait sheet in `art/ui/roster.png`. Hover for both languages.
-  The program still controls the work site. Demo profiles retain the old names.
+  Each profile specifies a generic worker model. Demo profiles retain the old names.
+  The quest menu can cycle between panes. Portraits, Selected Unit and village
+  workers use a single Change Hero action pinned to the original tab and pane.
+  Closing the target disables selection without falling back to a sibling.
 - **States:**
   - **working**: the hero plays its `work` animation at its building.
   - **idle**: it sits by the campfire (`rest`).
@@ -206,7 +209,7 @@ a hidden one keeps no timers. The layout sets no terminal text size, so Herdr's 
 
   The shared code is:
   - `kit.js` for palette, fonts, worker roles, hours and the optional quota reader
-  - `roster.js`, `identities.js` and `hero-picker.js` for profiles, storage and selection
+  - `roster.js`, `identities.js`, `hero-menu.js` and `hero-picker.js` for profiles, storage and selection
   - `ui.js`: frames built from 4 corners and cropped edge strips, since Herdr has no
     9-slice;
   - `lieux.js`: unit spots, the road and building hit boxes;
@@ -230,7 +233,7 @@ a hidden one keeps no timers. The layout sets no terminal text size, so Herdr's 
   into the Herdr home (`--integrations` links the hook and plugin); `sync_creatures.py`,
   `sync_heroes.py`, `bake_world.py`, `ui.py` rebuild the art from `tools/sources/`.
 - **Art** (`art/`):
-  - heroes: 30 race×class sprites with `idle`, `rest`, `work` and 4-way walk frames,
+  - heroes: 30 race×class sprites and two panda workers with `idle`, `rest`, `work` and 4-way walk frames,
     plus night-graded copies;
   - the baked world: day and night tiles, front cut-outs for depth, the minimap;
   - UI chrome: PNGs at 2×;
@@ -274,3 +277,10 @@ a hidden one keeps no timers. The layout sets no terminal text size, so Herdr's 
   layout, and the mode survives a restart. The terminal text size follows Herdr's settings.
 - With the Claude Code hook installed, a working Claude hero scouts while reading and
   fights a creature while editing; the « Animations » toggle stops every animation.
+
+## Rebuilding the panda workers
+
+Run `uv run --no-project --with pillow tools/panda_workers.py` to regenerate just
+the two original panda sets and their entries in `heros-data.js`. The full hero
+sync also calls this generator. Run `node --test tests/*.test.mjs` to verify the
+day and night frames, pane targeting, and model changes with animations on and off.

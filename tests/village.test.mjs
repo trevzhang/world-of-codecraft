@@ -5,11 +5,12 @@ import { registerHooks } from "node:module";
 // Run Place.render with controlled Herdr data, recording the actual GPUI image
 // paths and coordinates instead of relying on a second implementation of them.
 const ui = `
-  export const images = [], nodes = new Map();
+  export const ScrollHandle = {new: () => ({})}, images = [], nodes = new Map();
   function element() {
     const data = {};
     return new Proxy(data, { get(obj, key, self) {
       if (key === "when") return (yes, fn) => yes ? fn(self) : self;
+      if (key === "on_mouse_down") return (button, fn) => { data[button + "Down"] = fn; return self; };
       return value => {
         if (key === "id") nodes.set(value, data);
         data[key] = value;
@@ -22,9 +23,9 @@ const ui = `
   export const PathBuilder = element(), Background = element();
 `;
 const herdr = `
-  export const state = {}, checking = () => false, machines = () => [], closeOverlay = () => {};
+  export const settings = null, nextCommand = null, window = null, openOverlay = spec => state.popup = spec, state = {}, checking = () => false, machines = () => [], closeOverlay = () => {};
   export const agents = () => state.heroes, focused = () => ({terminal: state.selected, agent: state.agent});
-  export const props = () => ({immersion: state.immersion, tabId: "A"}), layout = () => ({});
+  export const props = () => ({immersion: state.immersion, tabId: "A", ...state.props}), layout = () => ({});
   export const shared = key => state[key], setShared = (key, value) => state[key] = value;
   export const spaces = () => [], panes = () => state.panes ?? [], setAgentOrder = () => {}, run = () => {};
   export const home = () => "", exec = null, readTextFile = null;
@@ -37,7 +38,10 @@ const hooks = registerHooks({
 });
 const { default: Place } = await import("../mods/world-of-codecraft/place.js");
 const { HeroPicker } = await import("../mods/world-of-codecraft/hero-picker.js");
-const { selectedUnit } = await import("../mods/world-of-codecraft/commande.js");
+const { default: Tableau } = await import("../mods/world-of-codecraft/tableau.js");
+const { default: PaneHead } = await import("../mods/world-of-codecraft/pane.js");
+const { QuestMenu } = await import("../mods/world-of-codecraft/quest-menu.js");
+const { selectedUnit, focusPanel } = await import("../mods/world-of-codecraft/commande.js");
 const { heroOf } = await import("../mods/world-of-codecraft/kit.js");
 const { state } = await import("herdr");
 const { div, images, nodes } = await import("gpui-kit");
@@ -158,4 +162,72 @@ test("picker changes only the chosen split pane and ignores a stale click", () =
   assert.deepEqual(state["wocc.heroes"], { p1: { id: "sylvanas" }, p2: { id: "chen" } });
   delete state.panes;
   delete state["wocc.heroes"];
+});
+
+test("fixed appearance follows the profile, while the building follows the program", () => {
+  const { render, place } = village(false);
+  const a = state.heroes[0];
+  a.pane = "p3";
+  const choice = { id: "li-li" };
+  state["wocc.heroes"] = { p3: choice };
+  for (const [program, group] of [[{shell:true},"caserne"], [{key:"codex"},"atelier"], [{key:"claude"},"tour"]]) {
+    a.program = program;
+    assert.match(render("working")[0], /panda-scout\/work\/00.png$/);
+    assert.equal(place.mob.get("t3").group, group);
+  }
+  const goal = place.mob.get("t3").goal;
+  choice.id = "chen";
+  assert.match(render("working")[0], /panda-monk\/work\/00.png$/);
+  assert.deepEqual(place.mob.get("t3").goal, goal);
+  place.now.setHours(23);
+  assert.match(render("idle")[0], /panda-monk\/rest\/00-n.png$/);
+  state["wocc.anim"] = true;
+  assert.ok(render("working").every(path => path.includes("panda-monk/walk_")));
+  choice.id = "li-li";
+  assert.ok(render("working").some(path => path.includes("panda-scout/walk_")));
+  delete state["wocc.heroes"];
+});
+
+test("right-click targets a specific pane across the board, header, unit panel and map", () => {
+  const { render } = village(false);
+  state.panes = ["1","3"].map(i => ({ pane: "p"+i, terminal: "t"+i, tab:"A", program:{key:"codex"}, status:"working", focused:i==="3" }));
+  state.heroes[0].pane = "p3";
+  state["wocc.heroes"] = {p1:{id:"chen"},p3:{id:"jaina"}};
+  render("working");
+  function right(id, paneId) {
+    let stopped = false;
+    nodes.get(id).rightDown({position:{x:6,y:7}}, {stop_propagation(){ stopped = true; }});
+    assert.ok(stopped);
+    assert.deepEqual(state.popup.props, {role:"questMenu",tabId:"A",paneId});
+    assert.equal(state.selected,"t3");
+  }
+  right("clic-t3","p3");
+  right("selected-unit","p3");
+  focusPanel();
+  right("selected-unit","p3");
+  state.props = {pane:"p1"};
+  new PaneHead().render();
+  right("hero-p1","p1");
+  const board = new Tableau();
+  board.init();
+  const tab = {id:"A",panes:2,index:1};
+  board.quest({},tab,state.panes.map(p=>({...p,address:p.terminal})),[tab],false,[]);
+  right("hero-t3","p3");
+  right("hero-t1","p1");
+  state.props = state.popup.props;
+  new QuestMenu().render();
+  nodes.get("change-hero").on_click();
+  assert.deepEqual(state.popup.props,{role:"heroPicker",tabId:"A",paneId:"p1"});
+  state.props = state.popup.props;
+  nodes.clear();
+  const picker = new HeroPicker();
+  picker.render();
+  assert.ok(!nodes.has("cycle-1"));
+  nodes.get("pick-li-li").on_click();
+  assert.deepEqual(state["wocc.heroes"], {p1:{id:"li-li"},p3:{id:"jaina"}});
+  state.panes.shift();
+  nodes.clear();
+  picker.render();
+  assert.ok(!nodes.has("pick-chen"));
+  for (const k of ["props","panes","popup","wocc.heroes"]) delete state[k];
 });
