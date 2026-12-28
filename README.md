@@ -24,7 +24,7 @@ the terminal. Ctrl+Shift+J follows the same button in all three modes.
   The 24 profiles use fixed generic sprites, including two original panda workers.
   Some share a sprite when the available artwork only approximates their role.
 - **The village shows what each hero is doing.** A hero who needs you raises a flashing
-  `!`. A hero who has finished shows a golden `?`. Idle heroes sit around the campfire.
+  `!`. One hero per unread quest shows a golden `?`. Idle heroes sit around the campfire.
 - **With the optional activity integration, heroes act out the work itself.** A hero
   reading code scouts at the forest edge under circling ravens. Editing code or running
   commands, it fights a creature (imp, wolf, goblin, boar, rust golem, spectre), one blow per successful edit; a
@@ -60,8 +60,15 @@ the terminal. Ctrl+Shift+J follows the same button in all three modes.
   A manual mark clears when work starts, a hero becomes blocked, or you open
   the quest. If it is already open, click its row again to clear the mark.
 - The unread count includes each visible quest once, even if several heroes have
-  finished. Reading a completion through this menu only changes the board.
-  Hero status and the top alert still follow Herdr.
+  finished. The board, top alert and village share that count. Blocked agents
+  take priority in the top alert. Click the alert or a village worker to visit
+  the quest and acknowledge its current reminders.
+- The latest finished agent carries the question mark on split quests.
+  A manual reminder leaves a resting hero at the fire. Unread shell quests
+  can exceed the usual four guards. A tab without a terminal can still be
+  opened from the alert, but has no worker on the map.
+- Selected Unit shows identity, program and state, with Prev and Next below.
+  Hover a village worker to see its bilingual identity, program and state.
 
 ## Install
 

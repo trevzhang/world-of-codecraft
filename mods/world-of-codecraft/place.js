@@ -1,3 +1,4 @@
+import { reminders, openReminder } from "./quest-menu.js";
 import { heroMenu } from "./hero-menu.js";
 // La place (bottom strip): Valbrume seen from above, isometric pixel art (direction A, v3).
 // Left, the RTS-style command panel: minimap (click to move the camera) and the selected unit.
@@ -29,6 +30,7 @@ import { EXT } from "./terre-data.js";
 const ART = "mods/world-of-codecraft/art";
 const MONDE = `${ART}/monde`;
 const PANEL = 262; // command panel width (lines up with the quest board)
+const dotStatus = a => a.unread ? "done" : a.status === "done" ? "idle" : a.status;
 const RANK = { blocked: 0, done: 1, working: 2, idle: 3, garde: 4 };
 const LOG_KEY = "wocc.chronicle";
 const TICK = 100; // ms: the shared frame timer (10 fps)
@@ -67,8 +69,11 @@ function onRoad(p) {
 }
 
 /** Points from a to b: straight when close, else onto the road, along it, and off it. */
-function route(a, b) {
-  if (dist(a, b) < 170) return [a, b];
+export function route(a, b) {
+  // A short diagonal between the barn and the tower can cross its base.
+  const [west, east] = a[0] < b[0] ? [a, b] : [b, a];
+  const crossesTower = west[0] < 510 && east[0] >= 510 && Math.min(a[1], b[1]) < 375;
+  if (!crossesTower && dist(a, b) < 170) return [a, b];
   const ra = onRoad(a), rb = onRoad(b);
   const pts = [a, ra.p];
   if (ra.s < rb.s) for (let i = ra.i + 1; i <= rb.i; i++) pts.push(ROAD[i]);
@@ -227,7 +232,7 @@ export default class Place {
     // rings under the feet
     if (selected) el = el.child(image(`${MONDE}/ring-selected.png`).absolute().left(-30).top(-17).w(60).h(33));
     if (st === "blocked" && !u.leg) el = el.child(image(`${MONDE}/ring-blocked.png`).absolute().left(-30).top(-17).w(60).h(33).when(this.live, (e) => e.loop("opacity", { from: 0.2, to: 1, period: 460 })));
-    if (st === "done" && !u.leg) el = el.child(image(`${MONDE}/ring-done.png`).absolute().left(-30).top(-17).w(60).h(33).when(this.live, (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
+    if (a.unread) el = el.child(image(`${MONDE}/ring-done.png`).absolute().left(-30).top(-17).w(60).h(33).when(this.live, (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
 
     // Static mode needs just the current pose. Live mode preloads the frame stack.
     let body;
@@ -250,9 +255,12 @@ export default class Place {
 
     // hit box, tooltip, click
     el = el.child(heroMenu(div().id(`clic-${a.address}`).absolute().left(-ax).top(-ay).w(w).h(hh).cursor_pointer()
-      .tooltip((h.profile ? h.tip + "\n" : "") + tr("unitTip", heroTitle(h), h.prog, `${a.space_name ?? ""} › ${a.tab_name ?? ""}`, QUEST[st]?.mot ?? tr("onGuardTerm")))
+      .tooltip(tr("unitTip", h.tip ?? heroTitle(h), h.prog, QUEST[st]?.mot ?? tr("onGuardTerm")))
       .on_mouse_down("left", stop)
-      .on_click(() => (a.guard ? run("pane.focus", { pane: a.pane }) : run("agent.focus", { terminal: a.address }))), a.pane));
+      .on_click(() => {
+        if (a.reminder) return openReminder({ ...a.reminder, hero: a });
+        return a.guard ? run("pane.focus", { pane: a.pane }) : run("agent.focus", { terminal: a.address });
+      }), a.pane));
 
     const head = -ay;
     if (st === "blocked" && !u.leg) {
@@ -262,12 +270,12 @@ export default class Place {
         .flex().items_center().whitespace_nowrap().font_family(UI).text_size(15).text_color(C.wax)
         .when(this.live, (e) => e.frames(tr("help"), 900)).when(!this.live, (e) => e.child(tr("help")[0])));
     }
-    if (st === "done" && !u.leg) {
+    if (a.unread) {
       el = el.child(image(`${MONDE}/m-done.png`).absolute().left(-14).top(head - 42).w(28).h(38).when(this.live, (e) => e.loop("top", { from: head - 40, to: head - 48, period: 900 })));
       el = el.child(div().absolute().left(-22).top(head + 10).size(3).bg(C.goldLight).when(this.live, (e) => e.loop("top", { from: head + 30, to: head - 6, period: 1000 })).when(this.live, (e) => e.loop("opacity", { from: 1, to: 0, period: 1000 })));
       el = el.child(div().absolute().left(20).top(head + 20).size(3).bg("#fff2c0").when(this.live, (e) => e.loop("top", { from: head + 40, to: head + 2, period: 1300 })).when(this.live, (e) => e.loop("opacity", { from: 1, to: 0, period: 1300 })));
     }
-    if (st === "idle" && !u.leg) el = el.child(image(`${ART}/z.svg`).absolute().left(14).top(head).size(8).when(this.live, (e) => e.loop("top", { from: head + 10, to: head - 14, period: 2600 })).when(this.live, (e) => e.loop("opacity", { from: 1, to: 0, period: 2600 })));
+    if (st === "idle" && !a.unread && !u.leg) el = el.child(image(`${ART}/z.svg`).absolute().left(14).top(head).size(8).when(this.live, (e) => e.loop("top", { from: head + 10, to: head - 14, period: 2600 })).when(this.live, (e) => e.loop("opacity", { from: 1, to: 0, period: 2600 })));
     if (!u.leg && !a.guard) el = el.children(this.act.layers(u, head, night, t));
     if (selected) {
       el = el.child(div().absolute().left(-15).top(head - 9).w(30).h(5).bg("#1b1420").border_1().border_color("#000000")
@@ -364,7 +372,7 @@ export default class Place {
       if (typeof g.y === "number") this.camY = g.y;
       this.manual = true;
     }
-    const view = { cam: Math.round(this.cam(vw)), vw: Math.round(vw), dots: units.map((u) => [Math.round(u.x / 8) * 8, Math.round(u.y / 8) * 8, u.a.status]) };
+    const view = { cam: Math.round(this.cam(vw)), vw: Math.round(vw), dots: units.map((u) => [Math.round(u.x / 8) * 8, Math.round(u.y / 8) * 8, dotStatus(u.a)]) };
     const key = JSON.stringify(view);
     const now = Date.now();
     if (key !== this.viewKey && (!this.live || now - (this.viewAt ?? 0) > 300)) { this.viewKey = key; this.viewAt = now; setShared("wocc.view", view); }
@@ -384,7 +392,7 @@ export default class Place {
       })
       .child(image(`${MONDE}/minicarte.png`).absolute().left(0).top(0).w(mw).h(mh))
       .children(units.map((u) => {
-        let d = div().absolute().left(u.x * k - 2).top(u.y * k - 3).size(4).bg(col[u.a.status] ?? "#ffffff").border_1().border_color("#000000");
+        let d = div().absolute().left(u.x * k - 2).top(u.y * k - 3).size(4).bg(col[dotStatus(u.a)] ?? "#ffffff").border_1().border_color("#000000");
         if (u.a.status === "blocked") d = d.when(this.live, (e) => e.loop("opacity", { from: 0.2, to: 1, period: 420 }));
         return d;
       }))
@@ -466,7 +474,14 @@ export default class Place {
     const order = [...list].sort((a, b) => RANK[a.status] - RANK[b.status] || b.seq - a.seq);
     if (!props()?.demo) setAgentOrder(order.map((a) => a.address));
     const want = focused()?.terminal;
-    const gs = props()?.demo ? [] : guards(want);
+    const pending = props()?.demo ? [] : reminders(spaces(), list);
+    const gs = props()?.demo ? [] : guards(want, pending);
+    const byTab = new Map(pending.map(q => [q.tab.id, q]));
+    for (const a of [...order, ...gs]) {
+      const q = byTab.get(a.tab);
+      if (q) a.reminder = { tab: q.tab, machine: q.machine };
+      a.unread = props()?.demo || !a.tab ? a.status === "done" : q?.hero?.address === a.address;
+    }
     this.act.watch(cx, order, this.hidden(), !this.live);
     const units = this.units([...order, ...gs], t);
 

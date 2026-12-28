@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 // Run Place.render with controlled Herdr data, recording the actual GPUI image
 // paths and coordinates instead of relying on a second implementation of them.
 const ui = `
-  export const ScrollHandle = {new: () => ({})}, images = [], nodes = new Map();
+  export const ScrollHandle = {new: () => ({})}, labels = [], images = [], nodes = new Map();
   function element() {
     const data = {};
     return new Proxy(data, { get(obj, key, self) {
@@ -13,6 +13,7 @@ const ui = `
       if (key === "on_mouse_down") return (button, fn) => { data[button + "Down"] = fn; return self; };
       return value => {
         if (key === "id") nodes.set(value, data);
+        if (key === "child" && typeof value === "string") labels.push(value);
         data[key] = value;
         return self;
       };
@@ -23,11 +24,11 @@ const ui = `
   export const PathBuilder = element(), Background = element();
 `;
 const herdr = `
-  export const settings = null, nextCommand = null, window = null, openOverlay = spec => state.popup = spec, state = {}, checking = () => false, machines = () => [], closeOverlay = () => {};
+  export const settings = null, nextCommand = null, window = () => null, openOverlay = spec => state.popup = spec, state = {}, checking = () => false, machines = () => [], closeOverlay = () => {};
   export const agents = () => state.heroes, focused = () => ({terminal: state.selected, agent: state.agent});
   export const props = () => ({immersion: state.immersion, tabId: "A", ...state.props}), layout = () => ({});
   export const shared = key => state[key], setShared = (key, value) => state[key] = value;
-  export const spaces = () => [], panes = () => state.panes ?? [], setAgentOrder = () => {}, run = () => {};
+  export const spaces = () => state.spaces ?? [], panes = () => state.panes ?? [], setAgentOrder = () => {}, run = (...args) => state.lastRun = args;
   export const home = () => "", exec = null, readTextFile = null;
 `;
 const hooks = registerHooks({
@@ -38,13 +39,14 @@ const hooks = registerHooks({
 });
 const { default: Place } = await import("../mods/world-of-codecraft/place.js");
 const { HeroPicker } = await import("../mods/world-of-codecraft/hero-picker.js");
+const { default: Fronton } = await import("../mods/world-of-codecraft/fronton.js");
 const { default: Tableau } = await import("../mods/world-of-codecraft/tableau.js");
 const { default: PaneHead } = await import("../mods/world-of-codecraft/pane.js");
-const { QuestMenu } = await import("../mods/world-of-codecraft/quest-menu.js");
+const { QuestMenu, reminders, openReminder } = await import("../mods/world-of-codecraft/quest-menu.js");
 const { selectedUnit, focusPanel } = await import("../mods/world-of-codecraft/commande.js");
 const { heroOf } = await import("../mods/world-of-codecraft/kit.js");
 const { state } = await import("herdr");
-const { div, images, nodes } = await import("gpui-kit");
+const { div, images, nodes, labels } = await import("gpui-kit");
 hooks.deregister();
 globalThis.window = { paint_path: div };
 Object.defineProperty(globalThis, "localStorage", { value: { getItem: () => null, setItem() {} } });
@@ -230,4 +232,82 @@ test("right-click targets a specific pane across the board, header, unit panel a
   picker.render();
   assert.ok(!nodes.has("pick-chen"));
   for (const k of ["props","panes","popup","wocc.heroes"]) delete state[k];
+});
+
+test("one question per visible quest, including a moving hero and a fifth shell", () => {
+  const {render, place} = village(false);
+  const a = {id:"A",status:"done"}, b = {id:"B",status:"idle"}, c = {id:"C",status:null};
+  state.spaces = [{machine:null, tabs:[a,b,c,{id:"hidden",settled:true,status:"done"}]}];
+  const hero = (tab,address,status,seq) => ({tab,address,status,seq,program:{key:"codex",name:"Codex"},pane:address});
+  state.heroes = [hero("A","t3","done",1),hero("A","t4","done",2),hero("B","t5","idle",3),hero("hidden","t6","done",4)];
+  state.panes = Array.from({length:5},(_,i)=>({pane:"p"+i, terminal:"s"+i,tab:i===4?"C":"other",program:{shell:true}}));
+  state["wocc.questMarks"] = {B:{manual:true},C:{manual:true}};
+  const count = () => images.filter(s=>s.endsWith("/m-done.png")).length;
+  render("done");
+  assert.equal(count(),3);
+  assert.equal(place.mob.get("t5").group,"repos");
+  assert.ok(nodes.has("unite-s4"));
+  const queue = reminders(state.spaces,state.heroes);
+  assert.deepEqual(queue.map(q=>q.hero?.address),["t4","t5","s4"]);
+  openReminder(queue[2]);
+  assert.deepEqual(state.lastRun,["pane.focus",{pane:"p4"}]);
+  assert.ok(!state["wocc.questMarks"].C);
+  nodes.get("clic-t5").on_click();
+  assert.ok(!state["wocc.questMarks"].B);
+  render("done");
+  assert.equal(count(),1);
+  openReminder(queue[0]);
+  assert.deepEqual(state.lastRun,["agent.focus",{terminal:"t4"}]);
+  render("done");
+  assert.equal(count(),0);
+  state.heroes[1].status="idle";
+  render("done");
+  assert.equal(count(),0);
+  state.heroes[0].seq++;
+  render("done");
+  assert.equal(count(),1);
+  state["wocc.anim"]=true;
+  render("idle");
+  render("done");
+  assert.ok(place.mob.get("t3").legs.length);
+  assert.equal(count(),1);
+  for (const key of ["spaces","panes","wocc.questMarks","lastRun"]) delete state[key];
+});
+
+test("selected unit and village tooltips omit quest numbering and instructions", () => {
+  const {render} = village(false);
+  state["wocc.heroes"]={p3:{id:"jaina"}};
+  Object.assign(state.heroes[0],{pane:"p3",tab_name:"2",program:{key:"codex",name:"Codex"}});
+  labels.length=0;
+  render("working");
+  focusPanel();
+  assert.equal(nodes.get("selected-unit").h,194);
+  assert.ok(!labels.some(s=>s.startsWith("Quest:")));
+  const tip=nodes.get("clic-t3").tooltip;
+  assert.equal(tip.split("\n").length,3);
+  assert.equal(tip.match(/Jaina/g).length,1);
+  assert.doesNotMatch(tip,/click|›/i);
+  assert.match(tip,/Codex · On a quest/);
+  delete state["wocc.heroes"];
+});
+
+test("the header counts visible unread tabs, keeps blocked priority and opens manual reminders", () => {
+  const header = Object.assign(new Fronton(), { now:new Date(), q:[] });
+  state.spaces = [{machine:null,tabs:[{id:"A",status:"idle"},{id:"B",status:"done"}]}];
+  state.heroes = ["A","B","B"].map((tab,i)=>({address:"t"+i,tab,status:i?"done":"idle",seq:i}));
+  state["wocc.questMarks"] = {A:{manual:true}};
+  labels.length=0;
+  header.render();
+  assert.ok(labels.includes("2 unread quests"));
+  nodes.get("alerte").on_click();
+  assert.deepEqual(state.lastRun,["agent.focus",{terminal:"t0"}]);
+  assert.deepEqual(state["wocc.questMarks"],{});
+  labels.length=0;
+  header.render();
+  assert.ok(labels.includes("1 unread quest"));
+  state.heroes[0].status="blocked";
+  labels.length=0;
+  header.render();
+  assert.ok(labels.some(label=>label.endsWith("is waiting")));
+  for (const key of ["spaces","wocc.questMarks","lastRun"]) delete state[key];
 });

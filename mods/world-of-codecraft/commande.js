@@ -10,7 +10,7 @@ import { navigateQuest } from "./quest-nav.js";
 import { CLASSES, RACE_FR, QUEST, heroDesc } from "./kit.js";
 import { gradient } from "./kit.js";
 import { t } from "./i18n.js";
-import { P, frame, frameT, bar, txt, title, button, gem, mark, portraitCard, well } from "./ui.js";
+import { P, frame, frameT, bar, txt, title, button, gem, mark, portraitCard } from "./ui.js";
 
 const TONE = { blocked: P.blocked, done: P.done, working: P.working, idle: P.idle, garde: P.guard };
 export const MINI_INSET = 38; // the minimap is PANEL - 38 wide (frame 14 x 2 + iron frame 5 x 2)
@@ -33,21 +33,19 @@ function card(sel, compact = false) {
   const { a, h } = sel;
   const st = a.status;
   const word = QUEST[st]?.mot ?? t("onGuard");
-  const quest = a.tab_name && well(div().px(5).py(1).rounded(2), {}).child(txt(t("questTab", a.tab_name), 14, P.parch, 700).truncate());
   const details = v_flex().flex_1().min_w(0).gap(3)
     .when(!h.profile, el => el.child(title(h.name, 19, P.goldHi).truncate()))
     .child(txt(heroDesc(h), compact ? 14 : 15, P.cream, 700).truncate().tooltip(h.tip ?? heroDesc(h)))
     .child(txt(h.prog, 14, P.muted, 700).truncate())
     .child(h_flex().gap(4).items_center().child(mark(st) ?? gem(st, true)).child(txt(word, compact ? 13 : 15, TONE[st] ?? P.idle, 800).truncate().tooltip(word)));
-  if (!compact && !h.profile) details.when(Boolean(quest), (el) => el.child(quest)).child(actions);
+  if (!compact && !h.profile) details.child(actions);
   const row = h_flex().min_h(0).gap(8).px(2).pt(h.profile ? 0 : 8).items_start()
     .child(portraitCard(h, compact)).child(details);
-  // Keep both buttons and the quest readable even in a 200px sidebar.
+  // Keep both buttons readable even in a 200px sidebar.
   if (compact || h.profile) {
     return v_flex().gap(5)
       .when(Boolean(h.profile), el => el.child(txt(h.name, 17, P.goldHi, 800).truncate().tooltip(h.tip)))
       .child(row)
-      .when(Boolean(quest), (el) => el.child(quest))
       .child(actions.justify_center());
   }
   return row.flex_1();
@@ -95,7 +93,7 @@ export function selectedUnit() {
 
 function selectedPanel(sel, compact = false) {
   const panel = v_flex().id("selected-unit").gap(6)
-    .when(compact, el => el.flex_none().h(224))
+    .when(compact, el => el.flex_none().h(194))
     .when(!compact, el => el.flex_1().min_h(0))
     .child(heading(t("selected")))
     .child(card(sel, compact));

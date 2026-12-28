@@ -12,11 +12,23 @@ export function canMarkUnread(tab, heroes) {
   return !busy(tab.status) && !heroes.some(a => a.tab === tab.id && busy(a.status));
 }
 
+// Focusing one completed split can remove it from the live set. The other
+// completions already acknowledged in that same quest remain read.
+function acknowledged(read, token) {
+  if (typeof read !== "string" || !token) return false;
+  if (read === token) return true;
+  if (!read.startsWith("[") || !token.startsWith("[")) return false;
+  try {
+    const seen = new Map(JSON.parse(read));
+    return JSON.parse(token).every(([address, stamp]) => seen.get(address) === stamp);
+  } catch { return false; }
+}
+
 export function unread(tab, heroes, marks) {
   const mark = marks[tab.id];
   if (mark?.manual && canMarkUnread(tab, heroes)) return true;
   const token = completion(tab, heroes);
-  return token != null && mark?.read !== token;
+  return token != null && !acknowledged(mark?.read, token);
 }
 
 export function questStatus(status, pending, tabHeroes) {
@@ -37,7 +49,7 @@ export function reconcile(marks, spaces, heroes, ready, active, previous) {
     const entered = id === active && previous != null && previous !== id;
     const expired = !tab || (mark.manual
       ? entered || !canMarkUnread(tab, heroes)
-      : completion(tab, heroes) !== mark.read);
+      : !acknowledged(mark.read, completion(tab, heroes)));
     if (expired) {
       if (next === marks) next = { ...marks };
       delete next[id];

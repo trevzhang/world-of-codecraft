@@ -9,7 +9,7 @@
 
 import { navigateQuest } from "./quest-nav.js";
 import { syncHeroes } from "./identities.js";
-import { syncMarks } from "./quest-menu.js";
+import { syncMarks, reminders, openReminder } from "./quest-menu.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents, run, props, layout, nextCommand, window as appWindow } from "herdr";
@@ -112,7 +112,7 @@ export default class Fronton {
     const all = agents();
     if (!props()?.demo) { syncHeroes(list); syncMarks(this, list, all); }
     const blocked = all.filter((a) => a.status === "blocked");
-    const done = all.filter((a) => a.status === "done");
+    const pending = props()?.demo ? [] : reminders(list, all);
     const busy = all.filter((a) => a.status === "working").length;
     const win = appWindow();
     const mac = (win?.platform ?? "macos") === "macos" && !win?.fullscreen;
@@ -122,17 +122,21 @@ export default class Fronton {
     const gold = this.quota("A", t("gold"), pic("ic-or", 32, 24));
     const wood = this.quota("B", t("wood"), pic("ic-bois", 36, 28));
 
-    const waiting = blocked.length ? blocked : done;
+    const isB = blocked.length > 0;
+    const count = isB ? blocked.length : pending.length;
     let alert = null;
-    if (waiting.length) {
-      const isB = blocked.length > 0;
-      const h = heroOf(waiting[0].address, waiting[0].program, waiting[0].pane);
+    if (count) {
+      const target = isB ? blocked[0] : pending[0].hero;
+      const h = target && heroOf(target.address, target.program, target.pane);
+      const label = isB
+        ? (count > 1 ? t("waitingMany", count, true) : t("waitingOne", h.name, true))
+        : t("unreadCount", count);
       alert = button("alerte", [
         mark(isB ? "blocked" : "done"),
-        txt(waiting.length > 1 ? t("waitingMany", waiting.length, isB) : t("waitingOne", h.name, isB), 16, isB ? P.goldHi : P.cream, 800),
-      ], () => run("agent.focus", { terminal: waiting[0].address }), {
+        txt(label, 16, isB ? P.goldHi : P.cream, 800),
+      ], () => isB ? run("agent.focus", { terminal: target.address }) : openReminder(pending[0]), {
         face: isB ? "or" : "", h: 28,
-        tip: t("waitingTip", heroTitle(h), isB),
+        tip: isB ? t("waitingTip", heroTitle(h), true) : (h?.tip ?? pending[0].tab.name),
       });
     }
 

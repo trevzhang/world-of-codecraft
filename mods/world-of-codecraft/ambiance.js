@@ -20,11 +20,11 @@ const ART = "mods/world-of-codecraft/art";
 const TICK = 1000;
 
 const day = (ph) => ph === "jour" || ph === "aube" || ph === "crepuscule";
-const WALKERS = [
-  { id: "paysanne", when: (ph) => day(ph), speed: 20, route: [[1010, 368], [1215, 340], [1360, 382], [1500, 374], [1735, 366]] },
-  { id: "fermier", when: (ph) => day(ph), speed: 16, route: [[80, 332], [210, 322], [330, 348], [430, 374], [560, 356]] },
+export const WALKERS = [
+  { id: "paysanne", when: (ph) => day(ph), speed: 20, route: [[1010, 368], [1215, 371], [1360, 382], [1530, 374], [1765, 351]] },
+  { id: "fermier", when: (ph) => day(ph), speed: 16, route: [[80, 332], [210, 322], [330, 348], [430, 374], [510, 382], [560, 384]] },
   { id: "marchand", when: (ph, working) => day(ph) && working >= 2, speed: 14, route: [[1760, 360], [1900, 352], [2040, 372], [2160, 374]] },
-  { id: "garde", when: (ph) => !day(ph) || ph === "crepuscule", speed: 15, lantern: true, route: [[1215, 340], [1400, 384], [1610, 394], [1735, 366]] },
+  { id: "garde", when: (ph) => !day(ph) || ph === "crepuscule", speed: 15, lantern: true, route: [[1215, 371], [1400, 384], [1610, 394], [1765, 351]] },
 ];
 const HENS = [[195, 270, 2600], [229, 278, 3100], [166, 282, 3700]];
 const CAT = [1626, 290];

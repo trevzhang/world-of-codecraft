@@ -40,7 +40,7 @@ the clock. The art is original: it imitates no existing game.
 - **Village** (bottom, 400 px). On the left, a command panel:
   - "Map of Valbrume": a minimap with unit dots and the camera frame;
   - "Selected unit": the focused terminal as a portrait card with name, class
-    and race, program, state and quest, plus Prev and Next buttons.
+    and race, program and state, plus centered Prev and Next buttons.
 
   On the right, the world: 3000×400 logical px with art pixels at 2×, panning
   horizontally. It contains:
@@ -72,7 +72,9 @@ the clock. The art is original: it imitates no existing game.
   - **working**: the hero plays its `work` animation at its building.
   - **idle**: it sits by the campfire (`rest`).
   - **blocked**: `idle` with a red ring, a flashing `!` and a speech bubble.
-  - **done**: `idle` with a gold ring, a `?` and sparkles.
+  - **done** uses the idle pose at work. A separate unread flag draws the gold
+    ring, question mark and sparkles, including while walking. Only one worker
+    represents each visible unread tab. The flag also drives the minimap.
 - **Movement:** when its spot changes, a hero walks there. Close spots are reached in
   a straight line. Farther ones follow the road, with a 4-direction walk animation.
   Each road leg is a native `left`/`top` transition.
@@ -83,7 +85,7 @@ the clock. The art is original: it imitates no existing game.
   the follow until another unit is selected. Units and buttons stop the press, so their
   clicks still work.
 - **Clicks:**
-  - a unit: `agent.focus` (`pane.focus` for shells)
+  - a unit acknowledges its quest and uses `agent.focus` (`pane.focus` for shells)
   - double-click the tower, the forge or the barracks: recruit with `tab.new` (claude,
     codex or a shell)
   - a district card: `space.select`
@@ -100,7 +102,9 @@ the clock. The art is original: it imitates no existing game.
     is working or blocked. Keep other heroes' completion reminders readable.
     Blocked alerts take priority over the gold question mark.
   - a chronicle line: focus that hero
-  - the top alert: focus the first hero who is waiting
+  - the top alert focuses a blocked hero first, otherwise it visits the first
+    visible unread quest in board order. Manual reminders never move the worker.
+    Reading a split quest acknowledges its current completions until a new one arrives.
 - **Day and night:** night tiles crossfade over day tiles (opacity 1 at night, 0.55 at
   dawn and dusk). Window and campfire glows pulse, and chimneys smoke.
 - **Chronicle:** it logs arrivals, departures and state changes ("[Mage Tower] Gromdal,
