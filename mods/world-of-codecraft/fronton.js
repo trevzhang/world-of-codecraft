@@ -8,6 +8,7 @@
 // the waiting-heroes button (click: go to the next one), then the hour plaque.
 
 import { navigateQuest } from "./quest-nav.js";
+import { syncHeroes } from "./identities.js";
 import { syncMarks } from "./quest-menu.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -109,7 +110,7 @@ export default class Fronton {
     const tab = sp?.tabs.find((t) => t.active);
     const d = sp ? district(sp) : null;
     const all = agents();
-    if (!props()?.demo) syncMarks(this, list, all);
+    if (!props()?.demo) { syncHeroes(list); syncMarks(this, list, all); }
     const blocked = all.filter((a) => a.status === "blocked");
     const done = all.filter((a) => a.status === "done");
     const busy = all.filter((a) => a.status === "working").length;
@@ -125,7 +126,7 @@ export default class Fronton {
     let alert = null;
     if (waiting.length) {
       const isB = blocked.length > 0;
-      const h = heroOf(waiting[0].address, waiting[0].program);
+      const h = heroOf(waiting[0].address, waiting[0].program, waiting[0].pane);
       alert = button("alerte", [
         mark(isB ? "blocked" : "done"),
         txt(waiting.length > 1 ? t("waitingMany", waiting.length, isB) : t("waitingOne", h.name, isB), 16, isB ? P.goldHi : P.cream, 800),

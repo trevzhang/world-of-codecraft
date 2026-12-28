@@ -12,7 +12,7 @@ import { questMarks } from "./quest-menu.js";
 import { unread, questStatus, ROW } from "./quests.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { spaces, agents, run, props } from "herdr";
+import { spaces, panes, agents, run, props } from "herdr";
 import { district, clip, heroOf } from "./kit.js";
 import { gradient } from "./kit.js";
 import { focusMode } from "./fronton.js";
@@ -46,7 +46,8 @@ export default class Tableau {
       .child(txt(`${n} ${s.mot}`, 14, b ? "#ffd8cc" : P.parch, 700));
   }
 
-  quest(sp, tab, heroes, rows, pending) {
+  quest(sp, tab, heroes, rows, pending, shells) {
+    const portraits = heroes.concat(shells.filter(p => p.tab === tab.id));
     const st = questStatus(tab.status, pending, heroes);
     const on = sp.active && tab.active;
     const sessionTitle = tab.named ? tab.name : heroes.find(a => a.title?.trim() && a.title !== a.program?.name)?.title;
@@ -58,13 +59,13 @@ export default class Tableau {
       .child(div().w(16).flex_none().flex().justify_center().child(mark(st) ?? (st ? gem(st, true) : div().size(5).rounded(1).bg(on ? P.inkSoft : P.faint))))
       .child(txt(clip(name, 32), 15, fg, on ? 800 : 700).flex_1().min_w(0).truncate())
       .when(tab.panes > 1, (e) => e.child(txt(`×${tab.panes}`, 14, on ? P.inkSoft : P.dim, 700).flex_none()))
-      .child(h_flex().flex_none().gap(2).children(heroes.slice(0, 3).map((a) => portrait(heroOf(a.address, a.program), 22))))
-      .when(heroes.length > 3, (e) => e.child(txt(`+${heroes.length - 3}`, 14, on ? P.inkSoft : P.dim, 700).flex_none()));
+      .child(h_flex().flex_none().gap(2).children(portraits.slice(0, 3).map((a) => portrait(heroOf(a.address, a.program, a.pane), 22))))
+      .when(portraits.length > 3, (e) => e.child(txt(`+${portraits.length - 3}`, 14, on ? P.inkSoft : P.dim, 700).flex_none()));
     if (on) line = line.child(div().absolute().left(0).top(0).bottom(0).w(2).bg(P.wax));
     return this.drag.row(line, sp, tab, rows);
   }
 
-  district(sp, all, marks) {
+  district(sp, all, marks, shells) {
     const d = district(sp);
     const heroes = all.filter((a) => a.space === sp.id);
     const tabs = visibleQuests(sp);
@@ -91,7 +92,7 @@ export default class Tableau {
 
     let inner = v_flex().relative().gap(2).p(6).child(head);
     if (counts.length) inner = inner.child(h_flex().flex_wrap().gap(4).px(2).pb(3).children(counts.map(([st, n]) => this.chip(st, n))));
-    inner = inner.child(v_flex().gap(1).children(tabs.map((t) => this.quest(sp, t, heroes.filter((a) => a.tab === t.id), tabs, pending.has(t.id)))));
+    inner = inner.child(v_flex().gap(1).children(tabs.map((t) => this.quest(sp, t, heroes.filter((a) => a.tab === t.id), tabs, pending.has(t.id), shells))));
 
     let card = div().id(`quartier-${sp.id}`).relative().flex_none().mx(2).mt(6)
       .bg(sp.active ? P.enamelHi : P.enamel)
@@ -104,6 +105,8 @@ export default class Tableau {
   render(_cx) {
     const demo = Boolean(props()?.demo); // screenshots: generic districts instead of the person's
     const all = demo ? DEMO_AGENTS : agents();
+    const shells = demo ? [] : panes().filter(p => p.terminal && !p.status && p.program?.shell)
+      .map(p => ({ ...p, address: p.terminal }));
     const list = demo ? DEMO_SPACES : spaces();
     const marks = demo ? {} : questMarks();
     const sessions = list.reduce((n, sp) => n + sp.tabs.reduce((m, t) => m + (t.panes || 0), 0), 0);
@@ -114,7 +117,7 @@ export default class Tableau {
       .child(v_flex().absolute().left(T).right(T).top(T).bottom(T)
         .child(this.heading(t("districts"), t("sessions", sessions)))
         .child(this.drag.bind(v_flex().id("quartiers").flex_1().min_h(0).overflow_y_scrollbar().px(2).pb(10))
-          .children(list.map((sp) => this.district(sp, all, marks)))
+          .children(list.map((sp) => this.district(sp, all, marks, shells)))
           .child(h_flex().mx(2).mt(10).gap(6)
             .child(add("nouvelle-quete", t("newQuest"), t("newQuestTip"), () => run("tab.new", {})))
             .child(add("nouveau-quartier", t("newDistrict"), t("newDistrictTip"), () => run("space.new", {})))))

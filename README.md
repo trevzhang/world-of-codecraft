@@ -11,9 +11,12 @@ the terminal. Ctrl+Shift+J follows the same button in all three modes.
 
 ![World of Codecraft](preview.png)
 
-- **Every agent is a hero.** Its class comes from the program it runs: Claude Code is a
-  Mage at the tower, Codex an Artificer at the forge, Gemini a Priest at the temple,
-  OpenCode a Ranger at the barn, and so on. Its race and name come from its terminal.
+- **Each terminal pane gets a hero.** The 24 Warcraft profiles include English names,
+  Chinese hover text and static portraits. Right-click a quest and choose **Change Hero**.
+  In a split tab, use the arrows to pick a pane. A check marks its current hero and a
+  dot marks a hero already in use. Automatic picks prefer unused profiles.
+- **Workplaces follow the program.** Starting Codex in a shell keeps your chosen
+  profile. Its village worker goes to the forge, while Claude Code goes to the tower.
 - **The village shows what each hero is doing.** A hero who needs you raises a flashing
   `!`. A hero who has finished shows a golden `?`. Idle heroes sit around the campfire.
 - **With the optional activity integration, heroes act out the work itself.** A hero
@@ -118,7 +121,12 @@ The mod makes no network calls.
 
 ## Credits
 
-Code and art by Kevin Pardo, MIT licensed. The heroes, creatures and villagers were made
+The static portraits in this fork are AI-generated illustrations. Profiles draw on
+[Blizzard’s Warcraft hero biographies](https://heroesofthestorm.blizzard.com/en-us/heroes/).
+Chinese labels and story roles are curated locally. The village uses the original
+generic worker animations.
+
+Original code and art by Kevin Pardo, MIT licensed. The heroes, creatures and villagers were made
 with AI image generation, then cut, animated and graded by hand; the sources and the
 scripts that rebuild the art are in `tools/`. The fonts are Cinzel, Alegreya Sans,
 Jacquard 24 and Jersey 15, all under the SIL Open Font License.

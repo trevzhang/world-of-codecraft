@@ -34,16 +34,17 @@ function card(sel, compact = false) {
   const word = QUEST[st]?.mot ?? t("onGuard");
   const quest = a.tab_name && well(div().px(5).py(1).rounded(2), {}).child(txt(t("questTab", a.tab_name), 14, P.parch, 700).truncate());
   const details = v_flex().flex_1().min_w(0).gap(3)
-    .child(title(h.name, 19, P.goldHi).truncate())
-    .child(txt(heroDesc(h), compact ? 14 : 15, P.cream, 700).truncate().tooltip(heroDesc(h)))
+    .when(!h.profile, el => el.child(title(h.name, 19, P.goldHi).truncate()))
+    .child(txt(heroDesc(h), compact ? 14 : 15, P.cream, 700).truncate().tooltip(h.profile?.tip ?? heroDesc(h)))
     .child(txt(h.prog, 14, P.muted, 700).truncate())
     .child(h_flex().gap(4).items_center().child(mark(st) ?? gem(st, true)).child(txt(word, compact ? 13 : 15, TONE[st] ?? P.idle, 800).truncate().tooltip(word)));
-  if (!compact) details.when(Boolean(quest), (el) => el.child(quest)).child(actions);
-  const row = h_flex().min_h(0).gap(8).px(2).pt(8).items_start()
-    .child(compact ? portraitCard(h).w(54).h(80) : portraitCard(h)).child(details);
+  if (!compact && !h.profile) details.when(Boolean(quest), (el) => el.child(quest)).child(actions);
+  const row = h_flex().min_h(0).gap(8).px(2).pt(h.profile ? 0 : 8).items_start()
+    .child(portraitCard(h, compact)).child(details);
   // Keep both buttons and the quest readable even in a 200px sidebar.
-  if (compact) {
+  if (compact || h.profile) {
     return v_flex().gap(5)
+      .when(Boolean(h.profile), el => el.child(txt(h.name, 17, P.goldHi, 800).truncate().tooltip(h.profile.tip)))
       .child(row)
       .when(Boolean(quest), (el) => el.child(quest))
       .child(actions.justify_center());
@@ -83,13 +84,13 @@ const MONDE = "mods/world-of-codecraft/art/monde";
 const DOT = { blocked: KC.quest, done: KC.gold, working: "#7dff6a", idle: "#cfc8da", garde: "#9aa4b1" };
 
 /** The selected unit, as place.js picks it: the focused agent, else the focused shell. */
-function selectedUnit() {
+export function selectedUnit() {
   if (props()?.demo) return { a: DEMO_SELECTED, h: heroOf(DEMO_SELECTED.address, DEMO_SELECTED.program) };
-  const f = focused();
-  const want = f?.agent ?? f?.terminal;
+  const want = focused()?.terminal;
+  if (!want) return null;
   const a = agents().find((x) => x.address === want)
-    ?? guards().map((p) => ({ address: p.terminal, pane: p.pane, guard: true, status: "garde", program: p.program, tab_name: p.title, focused: p.focused })).find((x) => x.address === want);
-  return a ? { a, h: heroOf(a.address, a.program) } : null;
+    ?? guards(want).find((x) => x.address === want);
+  return a ? { a, h: heroOf(a.address, a.program, a.pane) } : null;
 }
 
 export function focusPanel() {

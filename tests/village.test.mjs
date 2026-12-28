@@ -22,11 +22,11 @@ const ui = `
   export const PathBuilder = element(), Background = element();
 `;
 const herdr = `
-  export const state = {};
-  export const agents = () => state.heroes, focused = () => ({agent: state.selected});
-  export const props = () => ({immersion: state.immersion}), layout = () => ({});
+  export const state = {}, checking = () => false, machines = () => [], closeOverlay = () => {};
+  export const agents = () => state.heroes, focused = () => ({terminal: state.selected, agent: state.agent});
+  export const props = () => ({immersion: state.immersion, tabId: "A"}), layout = () => ({});
   export const shared = key => state[key], setShared = (key, value) => state[key] = value;
-  export const spaces = () => [], panes = () => [], setAgentOrder = () => {}, run = () => {};
+  export const spaces = () => [], panes = () => state.panes ?? [], setAgentOrder = () => {}, run = () => {};
   export const home = () => "", exec = null, readTextFile = null;
 `;
 const hooks = registerHooks({
@@ -36,6 +36,9 @@ const hooks = registerHooks({
   }
 });
 const { default: Place } = await import("../mods/world-of-codecraft/place.js");
+const { HeroPicker } = await import("../mods/world-of-codecraft/hero-picker.js");
+const { selectedUnit } = await import("../mods/world-of-codecraft/commande.js");
+const { heroOf } = await import("../mods/world-of-codecraft/kit.js");
 const { state } = await import("herdr");
 const { div, images, nodes } = await import("gpui-kit");
 hooks.deregister();
@@ -119,4 +122,40 @@ test("switching off mid-walk snaps to the night sprite and stops animation timer
   state["wocc.anim"] = true;
   assert.ok(render("working").length > 1);
   assert.ok(timers.has(100));
+});
+
+test("new shell wins over stale agent focus even beyond the four visible guards", () => {
+  const { render } = village(false);
+  state.agent = "t3";
+  state.selected = "t8";
+  state.panes = [4,5,6,7,8].map(i => ({ terminal: "t" + i, pane: "p" + i, program: { shell: true } }));
+  state["wocc.heroes"] = { p8: { id: "malfurion" } };
+  render("working");
+  assert.equal(nodes.get("unite-t8").left + nodes.get("monde").left, 409);
+  assert.equal(selectedUnit().h.name, "Malfurion Stormrage");
+  assert.equal(selectedUnit().h.cls, "guerrier");
+  const codex = heroOf("t8", { key: "codex" }, "p8");
+  assert.equal(codex.profile, selectedUnit().h.profile);
+  assert.equal(codex.cls, "artificier");
+  assert.equal(heroOf("t8", { key: "claude" }, "p8").cls, "mage");
+  state.selected = null;
+  assert.equal(selectedUnit(), null);
+  delete state.panes;
+  delete state.agent;
+  delete state["wocc.heroes"];
+});
+
+test("picker changes only the chosen split pane and ignores a stale click", () => {
+  state.panes = [1,2].map(i => ({ tab: "A", terminal: "t"+i, pane: "p"+i, focused: i === 2 }));
+  state["wocc.heroes"] = { p1: { id: "jaina" }, p2: { id: "chen" } };
+  const picker = new HeroPicker();
+  picker.render();
+  nodes.get("cycle--1").on_click({}, { notify() {} });
+  picker.render();
+  nodes.get("pick-sylvanas").on_click();
+  state.panes.shift();
+  nodes.get("pick-malfurion").on_click();
+  assert.deepEqual(state["wocc.heroes"], { p1: { id: "sylvanas" }, p2: { id: "chen" } });
+  delete state.panes;
+  delete state["wocc.heroes"];
 });

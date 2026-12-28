@@ -113,7 +113,7 @@ export default class Place {
     if (this.prev) {
       for (const a of list) {
         const was = this.prev.get(a.address);
-        const h = heroOf(a.address, a.program);
+        const h = heroOf(a.address, a.program, a.pane);
         const where = a.status === "idle" ? tr("campfire") : placeName(h.cls);
         const quest = a.tab_name && !/^\d+$/.test(a.tab_name) ? tr("quoted", clip(a.tab_name, 34)) : "";
         if (!was) this.say(`[${where}] ${tr("arrives", heroTitle(h), h.prog)}`, a.status, a.address);
@@ -123,12 +123,12 @@ export default class Place {
           this.say(`[${where}] ${heroTitle(h)} (${h.prog}) ${verb}`, a.status, a.address);
         }
       }
-      for (const [addr, a] of this.prev) if (!now.has(addr)) this.say(`[${tr("gate")}] ${tr("leaves", heroTitle(heroOf(addr, a.program)))}`, "idle", null);
+      for (const [addr, a] of this.prev) if (!now.has(addr)) this.say(`[${tr("gate")}] ${tr("leaves", a.title)}`, "idle", null);
     } else if (!this.log.length) {
       const b = list.filter((a) => a.status === "blocked").length;
       this.say(`[${tr("crier")}] ${tr("hearYe", list.length, b)}`, "idle", null);
     }
-    this.prev = new Map(list.map((a) => [a.address, { status: a.status, program: a.program }]));
+    this.prev = new Map(list.map((a) => [a.address, { status: a.status, title: heroTitle(heroOf(a.address, a.program, a.pane)) }]));
   }
 
   // ---------------------------------------------------------------- units and movement
@@ -150,7 +150,7 @@ export default class Place {
     const taken = new Set();
     const goals = new Map();
     const want = list.map((a) => {
-      const h = a.demoHero ? { ...heroOf(a.address, a.program), race: RACE_FR[a.demoHero.split("-")[0]], cls: CLS_FR[a.demoHero.split("-")[1]] } : heroOf(a.address, a.program);
+      const h = a.demoHero ? { ...heroOf(a.address, a.program, a.pane), race: RACE_FR[a.demoHero.split("-")[0]], cls: CLS_FR[a.demoHero.split("-")[1]] } : heroOf(a.address, a.program, a.pane);
       const scout = a.status === "working" && this.act.scene(a.address) === "eclaire" && LISIERE[WORK[h.cls]];
       const group = a.status === "idle" ? "repos" : scout ? `lisiere-${WORK[h.cls]}` : WORK[h.cls];
       return { a, h, group, spots: group === "repos" ? REST : scout ? LISIERE[WORK[h.cls]] : SPOTS[group] };
@@ -247,7 +247,7 @@ export default class Place {
 
     // hit box, tooltip, click
     el = el.child(div().id(`clic-${a.address}`).absolute().left(-ax).top(-ay).w(w).h(hh).cursor_pointer()
-      .tooltip(tr("unitTip", heroTitle(h), h.prog, `${a.space_name ?? ""} › ${a.tab_name ?? ""}`, QUEST[st]?.mot ?? tr("onGuardTerm")))
+      .tooltip((h.profile ? h.profile.tip + "\n" : "") + tr("unitTip", heroTitle(h), h.prog, `${a.space_name ?? ""} › ${a.tab_name ?? ""}`, QUEST[st]?.mot ?? tr("onGuardTerm")))
       .on_mouse_down("left", stop)
       .on_click(() => (a.guard ? run("pane.focus", { pane: a.pane }) : run("agent.focus", { terminal: a.address }))));
 
@@ -462,13 +462,13 @@ export default class Place {
     } else if (shared("wocc.lang") || Date.now() - this.born > 4000) this.watch(list); // chronicle once the language is known
     const order = [...list].sort((a, b) => RANK[a.status] - RANK[b.status] || b.seq - a.seq);
     if (!props()?.demo) setAgentOrder(order.map((a) => a.address));
-    const gs = guards().slice(0, 4).map((p) => ({ address: p.terminal, pane: p.pane, guard: true, status: "garde", program: p.program, tab_name: p.title, focused: p.focused }));
+    const want = focused()?.terminal;
+    const gs = props()?.demo ? [] : guards(want);
     this.act.watch(cx, order, this.hidden(), !this.live);
     const units = this.units([...order, ...gs], t);
 
     // the selected unit = the focused agent (or the focused shell)
-    const f = focused();
-    const sel = units.find((u) => u.a.address === (f?.agent ?? f?.terminal)) ?? units.find((u) => u.a.focused) ?? null;
+    const sel = units.find(u => props()?.demo ? u.a.focused : u.a.address === want) ?? null;
     // immersive layout: the command panel is its own block (role "commande"), the village takes the full width
     const imm = Boolean(props()?.immersion);
     const vw = Math.max(200, this.w - (imm ? 0 : PANEL));

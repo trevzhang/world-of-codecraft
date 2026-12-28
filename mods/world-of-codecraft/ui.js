@@ -137,9 +137,18 @@ export const banner = (d, scale = 1) =>
   pic(`banniere-${Math.max(0, CLOTH.indexOf(d.color))}-${d.charge}`, 26 * scale, 40 * scale);
 
 /** A hero's framed portrait: 22 (lists) or 26 (pane headers). */
-export const portrait = (h, size = 22) => pic(`heros/${h.race}-${h.cls}-p${size === 26 ? 26 : 22}`, size === 26 ? 26 : 22, size === 26 ? 26 : 22);
+// One 6 x 4 portrait sheet. Clip an exact square without stretching faces.
+export function profilePortrait(profile, size) {
+  const i = profile.index;
+  return div().relative().flex_none().w(size).h(size).overflow_hidden()
+    .child(pic("roster", size * 6, size * 4).absolute().left(-(i % 6) * size).top(-Math.floor(i / 6) * size))
+    .child(div().absolute().inset_0().border_1().border_color(P.goldLo))
+    .tooltip(profile.tip);
+}
+export const portrait = (h, size = 22) => h.profile ? profilePortrait(h.profile, size) : pic(`heros/${h.race}-${h.cls}-p${size === 26 ? 26 : 22}`, size === 26 ? 26 : 22, size === 26 ? 26 : 22);
 /** A hero full-length in a gold frame (66 x 98), for the unit card. */
-export const portraitCard = (h) => pic(`heros/${h.race}-${h.cls}-carte`, 66, 98);
+export const portraitCard = (h, compact) => h.profile ? profilePortrait(h.profile, compact ? 54 : 66)
+  : pic(`heros/${h.race}-${h.cls}-carte`, compact ? 54 : 66, compact ? 80 : 98);
 
 /** A flat enamel well behind text: no texture, a lit lower edge and a dark upper one (inset). */
 export function well(el, { bg = P.enamel, dark = "#0c080c", lit = "#4a3a2e" } = {}) {

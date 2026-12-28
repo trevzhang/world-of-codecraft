@@ -39,7 +39,7 @@ the clock. The art is original: it imitates no existing game.
   - iron buttons: split right, split down, zoom and close.
 - **Village** (bottom, 400 px). On the left, a command panel:
   - "Map of Valbrume": a minimap with unit dots and the camera frame;
-  - "Selected unit": the focused agent as a full-length portrait card with name, class
+  - "Selected unit": the focused terminal as a portrait card with name, class
     and race, program, state and quest, plus Prev and Next buttons.
 
   On the right, the world: 3000×400 logical px with art pixels at 2×, panning
@@ -52,15 +52,19 @@ the clock. The art is original: it imitates no existing game.
 
 ## How it behaves
 
-- **Class comes from the program:**
+- **The animated worker and workplace follow the program**
   - Claude Code: Mage, at the Mage Tower
   - Codex: Artificer, at the Forge Workshop
   - Gemini: Priest, at the Temple of Dawn
   - OpenCode, pi, amp, cursor: Ranger, at the barn and fields
   - any other agent: Rogue, at the market
   - plain shells: Warriors on guard at the barracks
-- **Race and name** come from a hash of the terminal address. The races are Elf, Orc,
-  Human, Undead and Dwarf.
+- **Static profiles** are assigned by pane in persisted Herdr state (`wocc.heroes`).
+  The header reserves existing choices, including disconnected machines, before
+  assigning a least-used hero to each new pane. The right-click menu opens a
+  per-pane picker. Manual picks may repeat. Keep the roster order aligned with
+  the 6 by 4 portrait sheet in `art/ui/roster.png`. Hover for both languages.
+  The program still controls the work site. Demo profiles retain the old names.
 - **States:**
   - **working**: the hero plays its `work` animation at its building.
   - **idle**: it sits by the campfire (`rest`).
@@ -69,7 +73,7 @@ the clock. The art is original: it imitates no existing game.
 - **Movement:** when its spot changes, a hero walks there. Close spots are reached in
   a straight line. Farther ones follow the road, with a 4-direction walk animation.
   Each road leg is a native `left`/`top` transition.
-- **Selection:** the selected unit is the focused agent. It gets a green ring and a
+- **Selection:** the selected unit follows the focused terminal, including a new shell. It gets a green ring and a
   health bar, and the camera glides to it (and follows it while it walks).
 - **Camera:** click and drag the village to pan (the camera follows the pointer with no
   glide while dragging), or use the scroll wheel or a minimap click. Any manual pan stops
@@ -201,7 +205,8 @@ a hidden one keeps no timers. The layout sets no terminal text size, so Herdr's 
   - `pane.js`: the pane header
 
   The shared code is:
-  - `kit.js`: palette, fonts, hero identity, hours and the optional quota reader;
+  - `kit.js` for palette, fonts, worker roles, hours and the optional quota reader
+  - `roster.js`, `identities.js` and `hero-picker.js` for profiles, storage and selection
   - `ui.js`: frames built from 4 corners and cropped edge strips, since Herdr has no
     9-slice;
   - `lieux.js`: unit spots, the road and building hit boxes;

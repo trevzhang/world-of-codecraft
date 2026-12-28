@@ -22,7 +22,7 @@ export class QuestDrag {
       cx.stop_propagation();
       this.cancel(cx);
       openOverlay({ mod: "world-of-codecraft", kind: "popup", frame: "none",
-        at: e.position, width: 190, height: 36, props: { role: "questMenu", tabId: tab.id } });
+        at: e.position, width: 208, height: 72, props: { role: "questMenu", tabId: tab.id } });
     }).on_mouse_down("left", (e, cx) => {
       cx.stop_propagation();
       this.cancel(cx);

@@ -4,7 +4,8 @@
 
 import { div, image, svg, PathBuilder, Background } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { home, readTextFile, panes } from "herdr";
+import { profiles } from "./roster.js";
+import { home, spaces, shared, readTextFile, panes } from "herdr";
 import { t, tbl } from "./i18n.js";
 
 export const ART = "mods/world-of-codecraft/art";
@@ -80,25 +81,33 @@ export function classOf(program) {
 }
 
 /** Everything that makes a terminal a villager-hero, stable for its address. */
-export function heroOf(address, program) {
+export function heroOf(address, program, pane) {
+  const profile = pane && profiles.get(shared("wocc.heroes")?.[pane]?.id);
   const h = hash(address);
   const race = RACES[h % RACES.length];
   const cls = classOf(program);
   const list = NAMES[race];
   const name = list[(h >>> 5) % list.length];
-  return { race, cls, name, prog: program?.name ?? "agent", sprite: `${ART}/h-${race}-${cls}`, item: CLASSES[cls].item };
+  return { race, cls, profile, name: profile?.name ?? name, prog: program?.name ?? "agent", sprite: `${ART}/h-${race}-${cls}`, item: CLASSES[cls].item };
 }
 
 /** "Orc mage" / "mage orque". */
-export const heroDesc = (h) => t("hero", RACE_FR[h.race], CLASSES[h.cls].nom);
+export const heroDesc = (h) => h.profile?.role ?? t("hero", RACE_FR[h.race], CLASSES[h.cls].nom);
 export const heroTitle = (h) => `${h.name}, ${heroDesc(h)}`;
 
 /** Per state: `mot` (the short word) and `fr` (the chronicle verb), in the current language. */
 export const QUEST = tbl("quest");
 
 /** Shell terminals (not agents) of every tab: the warriors on guard at the forge. */
-export function guards() {
-  return panes().filter((p) => p.terminal && !p.status && p.program?.shell);
+export function guards(want) {
+  const shells = panes().filter(p => p.terminal && !p.status && p.program?.shell);
+  const visible = shells.slice(0, 4);
+  const active = shells.find(p => p.terminal === want);
+  if (active && !visible.includes(active)) visible[3] = active;
+  if (!visible.length) return [];
+  const tabs = new Map(spaces().flatMap(s => s.tabs.map(t => [t.id, t.name])));
+  return visible.map(p => ({ address: p.terminal, pane: p.pane, guard: true,
+    status: "garde", program: p.program, tab_name: tabs.get(p.tab) ?? p.title, focused: p.focused }));
 }
 
 // ------------------------------------------------------------------ time

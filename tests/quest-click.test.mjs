@@ -18,11 +18,11 @@ const builder = `
   }
 `;
 const mocks = {
-  "gpui-base": builder + "export const ScrollHandle = {}, h_flex = element",
+  "gpui-base": builder + "export const ScrollHandle = {}, v_flex = element, h_flex = element",
   "gpui-kit": builder + "export const div = element, image = element",
   herdr: `
     export const exec = null, openOverlay = null, settings = null, checking = null, closeOverlay = () => {},
-      focused = null, machines = null, props = () => ({tabId: "A"}), agents = () => state.heroes ?? [];
+      panes = () => [], focused = null, machines = null, props = () => ({tabId: "A"}), agents = () => state.heroes ?? [];
     export const spaces = () => state.districts ?? [state.space], run = (...args) => state.calls.push(args);
     export const shared = () => state.marks, setShared = (_, marks) => state.marks = marks;
     export const state = {};

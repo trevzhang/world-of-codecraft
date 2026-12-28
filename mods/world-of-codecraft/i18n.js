@@ -77,7 +77,7 @@ const S = {
     immersionTip: "Immersive mode: the village fills the window, the terminal goes below (ctrl-shift-i)",
     workshopTip: "Back to the workshop: the terminal fills the window, the village goes below (ctrl-shift-i)",
     // board
-    markRead: "Mark as Read", markUnread: "Mark as Unread", unread: "unread",
+    changeHero: "Change Hero", markRead: "Mark as Read", markUnread: "Mark as Unread", unread: "unread",
     questN: (n) => `Quest #${n}`,
     goThere: "(click: go there)",
     sessions: (n) => `${n} ${n === 1 ? "session" : "sessions"}`,
@@ -161,7 +161,7 @@ const S = {
     focusMode: "Concentration", showVillage: "Afficher le village",
     immersionTip: "Mode immersif : le village occupe la fenêtre, le terminal passe en bas (ctrl-shift-i)",
     workshopTip: "Retour à l'atelier : le terminal occupe la fenêtre, le village passe en bas (ctrl-shift-i)",
-    markRead: "Marquer comme lu", markUnread: "Marquer comme non lu", unread: "non lu(s)",
+    changeHero: "Changer de héros", markRead: "Marquer comme lu", markUnread: "Marquer comme non lu", unread: "non lu(s)",
     questN: (n) => `Quête n° ${n}`,
     goThere: "— clic : y aller",
     sessions: (n) => `${n} ${n === 1 ? "session" : "sessions"}`,

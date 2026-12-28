@@ -1,6 +1,6 @@
 import { div } from "gpui-kit";
-import { h_flex } from "gpui-base";
-import { agents, checking, closeOverlay, focused, machines, props, setShared, shared, spaces } from "herdr";
+import { h_flex, v_flex } from "gpui-base";
+import { agents, checking, closeOverlay, focused, machines, openOverlay, panes, props, setShared, shared, spaces } from "herdr";
 import { P, mark, txt } from "./ui.js";
 import { t } from "./i18n.js";
 import { canMarkUnread, completion, reconcile, unread } from "./quests.js";
@@ -31,6 +31,20 @@ export function syncMarks(header, list, heroes) {
 
 export class QuestMenu {
   render() {
+    const { tabId, overlay } = props() ?? {};
+    const row = this.markRow();
+    if (!panes().some(p => p.tab === tabId && p.terminal)) return row;
+    return v_flex().child(row).child(h_flex().id("change-hero").h(36).px(10).gap(8).items_center()
+      .bg(P.enamel).border_1().border_color(P.goldLo).rounded(3).cursor_pointer().hover(s => s.bg(P.enamelHi))
+      .child(div().w(16).child(txt("♛", 16, P.goldHi))).child(txt(t("changeHero"), 15, P.cream))
+      .on_click(() => {
+        closeOverlay(overlay);
+        openOverlay({ mod: "world-of-codecraft", kind: "dialog", frame: "none", width: 690, height: 456,
+          props: { role: "heroPicker", tabId } });
+      }));
+  }
+
+  markRow() {
     const { tabId, overlay } = props() ?? {};
     const sp = spaces().find(s => s.tabs.some(tab => tab.id === tabId));
     const tab = sp?.tabs.find(tab => tab.id === tabId);

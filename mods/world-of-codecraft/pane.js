@@ -20,7 +20,7 @@ export default class PaneHead {
     const p = panes().find((x) => x.pane === me);
     if (!p) return div().size_full().relative().children(bar("entete"));
     const isHero = Boolean(p.terminal) && (p.status || p.program?.shell);
-    const h = isHero ? heroOf(p.terminal, p.program) : null;
+    const h = isHero ? heroOf(p.terminal, p.program, p.pane) : null;
     const st = p.status;
     const btn = (ic, cmd, tip, danger) => iconButton(`${ic}-${me}`, ic, () =>
       run(cmd, cmd === "pane.split" ? { pane: me, direction: ic === "split-r" ? "right" : "down" } : { pane: me }), tip, danger);
@@ -30,7 +30,7 @@ export default class PaneHead {
       .children(bar(p.focused ? "entete-focus" : "entete"))
       .child(h_flex().absolute().left(16).right(16).top(0).h(28).gap(7).items_center()
         .when(Boolean(h), (el) => el.child(portrait(h, 26)))
-        .child(txt(h ? heroTitle(h) : p.title || t("scroll"), 16, p.focused ? P.goldHi : P.cream, 800).flex_none())
+        .child(txt(h ? heroTitle(h) : p.title || t("scroll"), 16, p.focused ? P.goldHi : P.cream, 800).min_w(0).truncate().when(Boolean(h?.profile), e => e.tooltip(h.profile.tip)))
         .when(Boolean(h), (el) => el.child(txt(`· ${h.prog}`, 14, P.muted, 700).flex_none()))
         .when(Boolean(st), (el) => el.child(h_flex().flex_none().gap(3).items_center().pl(2).pr(6).h(20).rounded(2).bg("#0e0a0ccc")
           .child(mark(st) ?? gem(st, true))
