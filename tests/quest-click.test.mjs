@@ -21,7 +21,7 @@ const mocks = {
   "gpui-base": builder + "export const ScrollHandle = {}, v_flex = element, h_flex = element",
   "gpui-kit": builder + "export const div = element, image = element",
   herdr: `
-    export const exec = null, openOverlay = null, settings = null, checking = null, closeOverlay = () => {},
+    export const exec = null, openOverlay = null, settings = () => ({zoom: state.zoom}), checking = null, closeOverlay = () => {},
       panes = () => [], focused = null, machines = null, props = () => ({tabId: "A"}), agents = () => state.heroes ?? [];
     export const spaces = () => state.districts ?? [state.space], run = (...args) => state.calls.push(args);
     export const shared = () => state.marks, setShared = (_, marks) => state.marks = marks;
@@ -40,17 +40,75 @@ const { QuestMenu } = await import("../mods/world-of-codecraft/quest-menu.js");
 const { navigateQuest } = await import("../mods/world-of-codecraft/quest-nav.js");
 hooks.deregister();
 
-function release({ active = true, from = 0, y = 10, moving = false } = {}) {
-  const rows = [{ id: "A", index: 1, active: true }, { id: "B", index: 2 }];
+// Exercise the row and window handlers independently, including both dispatch orders.
+function gesture({active = true, from = 0, zoom = 1, offset = 0, top = 0, count = 2} = {}) {
+  const rows = Array.from({length: count}, (_,i) => ({
+    id: String.fromCharCode(65+i), index:i+1, active:i === 0
+  }));
+  state.zoom = zoom;
   state.space = { id: "S", machine: null, active, tabs: rows };
   state.marks = { A: { manual: true }, B: { manual: true } };
   state.calls = [];
   const drag = Object.create(QuestDrag.prototype);
-  drag.scroll = { offset: () => ({ y: 0 }), viewport_size: () => ({ height: 200 }) };
-  drag.drag = { id: rows[from].id, space: "S", rows, from, moving, zoom: 1,
-    top: 0, start: { x: 10, y: 10 + from * 29 }, x: 0, width: 180 };
-  drag.pointer({ position: { x: 10, y }, local_position: { y } }, { notify() {} }, true);
+  const cx = { notify() {}, stop_propagation() {}, timer:{after:()=>({cancel(){}})} };
+  const scroll = { y:offset };
+  drag.scroll = { offset: () => scroll, viewport_size: () => ({height:352}),
+    content_size: () => ({height:700}), scroll_to_item: () => {scroll.requested = true;} };
+  const handlers = {};
+  const line = {
+    on_mouse_down(button,fn) { handlers[button] = fn; return this; },
+    on_click(fn) { handlers.click = fn; return this; }
+  };
+  drag.row(line,state.space,rows[from],rows);
+  const start = top + from*29;
+  const point = y => ({x:10*zoom,y:(98+y)*zoom});
+  handlers.left({position:point(start+10),bounds:{x:0,y:point(start).y,width:180*zoom}},cx);
+  function pointer(y,release,localY=y) {
+    drag.pointer({position:point(y),local_position:{y:localY*zoom},bounds:{y:98*zoom},
+      pressed_button:"left"},cx,release);
+  }
+  return {scroll,move:y=>pointer(y,false),up:(y,local)=>pointer(y,true,local),
+    click:()=>handlers.click?.({},cx)};
 }
+
+function release({active,from=0,y=10,moving=false} = {}) {
+  const g = gesture({active,from});
+  if (moving) g.move(18);
+  g.up(y);
+  if (y >= from*29 && y < from*29+28) g.click();
+}
+
+test("scrolled bottom rows select by ID regardless of list coordinates or release order", () => {
+  for (const zoom of [1,1.25,2]) for (const from of [3,4]) for (const first of [true,false]) {
+    const g = gesture({from,zoom,offset:112,top:152,count:5});
+    const y = 162+from*29;
+    if (first) g.click();
+    g.up(y,y+112);
+    if (!first) g.click();
+    assert.deepEqual(state.calls,[["tab.select",{id:from===3?"D":"E"}]]);
+  }
+});
+
+test("outside releases and drags back to the source never select a row", () => {
+  const g = gesture();
+  g.up(10);
+  assert.deepEqual(state.calls,[]);
+  const h = gesture();
+  h.move(15);
+  h.click();
+  h.up(10);
+  assert.deepEqual(state.calls,[]);
+  assert.ok(state.marks.A);
+});
+
+test("drag uses viewport edges and applies the scroll delta only once", () => {
+  const g = gesture({offset:112,top:240,count:8,zoom:1.25});
+  g.move(340);
+  assert.ok(g.scroll.requested);
+  g.scroll.y += 29;
+  g.up(340);
+  assert.deepEqual(state.calls,[["tab.move",{id:"A",index:4}]]);
+});
 
 test("clicking the open quest clears only its own manual unread mark", () => {
   release();

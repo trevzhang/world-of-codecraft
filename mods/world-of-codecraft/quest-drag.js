@@ -25,15 +25,27 @@ export class QuestDrag {
     }).on_mouse_down("left", (e, cx) => {
       cx.stop_propagation();
       this.cancel(cx);
+      this.clickId = tab.id;
       const from = rows.findIndex(r => r.id === tab.id);
       const zoom = settings().zoom || 1;
       this.drag = { id: tab.id, space: sp.id, from, rows, zoom, start: e.position,
         x: e.bounds.x, width: e.bounds.width,
         top: e.bounds.y / zoom + this.scroll.offset().y - from * STEP };
+    }).on_click((_e, cx) => {
+      // Native row hit-testing handles clipping and releases outside the row.
+      if (this.clickId !== tab.id) return;
+      this.cancel(cx);
+      const live = spaces().find(s => s.id === sp.id);
+      const current = live && visibleQuests(live).find(t => t.id === tab.id);
+      if (!current) return;
+      // Reselecting the open tab produces no focus transition for syncMarks.
+      if (live.active && current.active && questMarks()[current.id]?.manual) markRead(current, live.machine);
+      run("tab.select", { id: current.id });
     });
   }
 
   cancel(cx) {
+    this.clickId = null;
     this.timer?.cancel();
     this.timer = null;
     const redraw = this.drag?.moving;
@@ -69,20 +81,24 @@ export class QuestDrag {
   pointer(e, cx, release) {
     const d = this.drag;
     if (!d) return;
-    if ((!release && e.pressed_button !== "left") || !e.local_position) return this.cancel(cx);
+    if (!release && e.pressed_button !== "left") return this.cancel(cx);
     const p = e.position;
-    d.localY = e.local_position.y / d.zoom;
-    d.inside = p.x >= d.x && p.x < d.x + d.width && d.localY >= 0 &&
-      d.localY < this.scroll.viewport_size().height;
-    if (!d.moving && Math.hypot(p.x - d.start.x, p.y - d.start.y) >= 5 * d.zoom) {
+    if (!d.moving) {
+      if (Math.hypot(p.x - d.start.x, p.y - d.start.y) < 5 * d.zoom) {
+        // The passive window release may precede the native row click.
+        if (release) this.drag = null;
+        return;
+      }
+      this.clickId = null;
       d.moving = true;
       cx.notify();
     }
+    if (!e.local_position) return this.cancel(cx);
+    d.localY = e.local_position.y / d.zoom;
+    d.inside = p.x >= d.x && p.x < d.x + d.width && d.localY >= 0 &&
+      d.localY < this.scroll.viewport_size().height;
     d.point = p;
-    if (!release) {
-      if (d.moving) this.update(cx);
-      return;
-    }
+    if (!release) return this.update(cx);
     this.cancel(cx);
     if (!d.inside) return;
     const sp = spaces().find(s => s.id === d.space);
@@ -90,22 +106,15 @@ export class QuestDrag {
     const rows = visibleQuests(sp);
     if (rows.length !== d.rows.length || rows.some((r, i) => r.id !== d.rows[i].id)) return;
     const y = p.y / d.zoom + this.scroll.offset().y - d.top;
-    if (!d.moving) {
-      if (Math.floor(y / STEP) !== d.from) return;
-      const tab = rows[d.from];
-      // Reselecting the current quest produces no focus transition for syncMarks.
-      if (sp.active && tab.active && questMarks()[tab.id]?.manual) markRead(tab, sp.machine);
-      // Select directly. Selecting the space first acknowledges its previous quest.
-      run("tab.select", { id: d.id });
-      return;
-    }
     const target = insertion(rows, d.from, y);
     if (target) run("tab.move", { id: d.id, index: target.index });
   }
 
   bind(list) {
-    return list.relative().track_scroll(this.scroll)
-      .child(div().absolute().left(0).top(this.drag?.anchor ?? 0).size(1))
+    // Observe window drags on a stationary wrapper, not the scrolling content.
+    const viewport = list.relative().track_scroll(this.scroll)
+      .child(div().absolute().left(0).top(this.drag?.anchor ?? 0).size(1));
+    return div().id("quest-viewport").flex().flex_col().flex_1().min_h(0).child(viewport)
       .on_window_mouse_move((e, cx) => this.pointer(e, cx, false))
       .on_window_mouse_up("left", (e, cx) => this.pointer(e, cx, true));
   }
