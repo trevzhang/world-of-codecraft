@@ -8,6 +8,8 @@
 
 import { View, div } from "gpui-kit";
 import { props } from "herdr";
+import { ToolsHeading } from "./tools.js";
+import { Inbox } from "./inbox.js";
 import Fronton from "./fronton.js";
 import { RenameDistrict } from "./rename-district.js";
 import { QuestMenu } from "./quest-menu.js";
@@ -23,7 +25,7 @@ class Rail {
   render() { return rail(this.side); }
 }
 
-const ROLES = { fronton: Fronton, tableau: Tableau, questMenu: QuestMenu, renameDistrict: RenameDistrict, heroPicker: HeroPicker, place: Place, pane: PaneHead, rail: Rail, commande: Commande };
+const ROLES = { inbox: Inbox, toolsHeading: ToolsHeading, fronton: Fronton, tableau: Tableau, questMenu: QuestMenu, renameDistrict: RenameDistrict, heroPicker: HeroPicker, place: Place, pane: PaneHead, rail: Rail, commande: Commande };
 
 export default class Valbrume extends View {
   init(p, cx) {

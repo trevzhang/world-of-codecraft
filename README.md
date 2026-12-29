@@ -46,6 +46,27 @@ the terminal. Ctrl+Shift+J follows the same button in all three modes.
 - **A warm terminal theme**: dark oak background, parchment text and a gold cursor. The text size is
   yours: the layout leaves it to Herdr's settings.
 
+## Workspace tools
+
+Click **Files**, **Changes** or **Inbox** in the top bar. Click again or use × to close.
+Drag the divider to resize the panel. The last choice is saved per district.
+The panel shares the terminal row in all three modes, leaving the village unchanged.
+Narrow windows use icon buttons with tooltips.
+
+- **Files** uses Herdr’s file browser and read-only previews for the focused pane.
+- **Changes** uses Herdr’s Git panel. **Commit runs `git add -A` and commits all
+  changes in that repository**, including unrelated files. It does not push.
+- **Inbox** is a local macOS folder shared across districts. Click **Open Inbox Folder**
+  and place files there, or save outputs into `$HERDR_APP_HOME/data/inbox/files`
+  (default `~/.config/herdr-app/data/inbox/files`). Click a file to open it with
+  macOS. Right-click to copy to Desktop without overwriting, or move to Trash.
+  Hidden files, subdirectories and symbolic links are excluded. This layout
+  needs no Traveler installation. If removing Traveler, keep the shared inbox folder.
+
+The clock uses local time. English periods change at 00:00 (Midnight), 05:00
+(Dawn), 08:00 (Morning), 12:00 (Noon), 14:00 (Afternoon), 18:00 (Dusk)
+and 21:00 (Night). The village lighting schedule is unchanged.
+
 ## Organize quests
 
 - **Prev** and **Next** follow the sidebar from top to bottom across districts

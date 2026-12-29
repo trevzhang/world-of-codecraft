@@ -143,38 +143,113 @@
                       }
                     },
                     {
-                      "id": "main",
-                      "type": "block",
-                      "padding": 6,
-                      "background": "#1a120e",
-                      "content": {
-                        "tab": "active",
-                        "pane": {
-                          "header": {
-                            "content": {
-                              "mod": "world-of-codecraft",
-                              "props": {
-                                "role": "pane"
+                      "id": "workbench",
+                      "type": "row",
+                      "gap": 5,
+                      "children": [
+                        {
+                          "id": "main",
+                          "type": "block",
+                          "padding": 6,
+                          "background": "#1a120e",
+                          "content": {
+                            "tab": "active",
+                            "pane": {
+                              "header": {
+                                "content": {
+                                  "mod": "world-of-codecraft",
+                                  "props": {
+                                    "role": "pane"
+                                  }
+                                },
+                                "height": 30,
+                                "position": "top",
+                                "reveal": "always"
+                              },
+                              "background": "background",
+                              "border": {
+                                "width": 2,
+                                "color": "#0b080c"
+                              },
+                              "focus": {
+                                "width": 2,
+                                "color": "#f2c25a"
+                              },
+                              "radius": 0,
+                              "gap": 6,
+                              "lone": true
+                            }
+                          },
+                          "min": 320
+                        },
+                        {
+                          "id": "tools",
+                          "type": "column",
+                          "size": {
+                            "px": 368
+                          },
+                          "min": 280,
+                          "max": 900,
+                          "hidden": true,
+                          "background": "#17111a",
+                          "border": {
+                            "width": 1,
+                            "color": "#b47a22"
+                          },
+                          "children": [
+                            {
+                              "id": "tools-heading",
+                              "type": "block",
+                              "content": {
+                                "mod": "world-of-codecraft",
+                                "props": {
+                                  "role": "toolsHeading"
+                                }
+                              },
+                              "size": {
+                                "px": 30
                               }
                             },
-                            "height": 30,
-                            "position": "top",
-                            "reveal": "always"
-                          },
-                          "background": "background",
-                          "border": {
-                            "width": 2,
-                            "color": "#0b080c"
-                          },
-                          "focus": {
-                            "width": 2,
-                            "color": "#f2c25a"
-                          },
-                          "radius": 0,
-                          "gap": 6,
-                          "lone": true
+                            {
+                              "id": "tools-body",
+                              "type": "stack",
+                              "active": "files",
+                              "children": [
+                                {
+                                  "id": "files",
+                                  "type": "block",
+                                  "content": {
+                                    "mod": "files",
+                                    "props": {
+                                      "bare": true
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "changes",
+                                  "type": "block",
+                                  "content": {
+                                    "mod": "changes",
+                                    "props": {
+                                      "bare": true
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "inbox",
+                                  "type": "block",
+                                  "content": {
+                                    "mod": "world-of-codecraft",
+                                    "props": {
+                                      "role": "inbox"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
                         }
-                      }
+                      ]
                     },
                     {
                       "id": "cadre-droite",

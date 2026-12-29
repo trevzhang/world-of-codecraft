@@ -37,7 +37,8 @@ const herdr = `
   export const props = () => ({immersion: state.immersion, tabId: "A", ...state.props}), layout = () => state.layout ?? {};
   export const shared = key => state[key], setShared = (key, value) => state[key] = value;
   export const spaces = () => state.spaces ?? [], panes = () => state.panes ?? [], setAgentOrder = () => {}, run = (...args) => state.lastRun = args;
-  export const home = () => "", exec = null, readTextFile = null;
+  export const home = () => "/home", appHome = () => "/mock", watchFolder = null,
+    exec = (...args) => state.exec(...args), readTextFile = null;
 `;
 const hooks = registerHooks({
   resolve(name, ctx, next) {
@@ -53,7 +54,9 @@ const { default: PaneHead } = await import("../mods/world-of-codecraft/pane.js")
 const { QuestMenu, syncNewQuest, reminders, openReminder } = await import("../mods/world-of-codecraft/quest-menu.js");
 const { selectedUnit, focusPanel } = await import("../mods/world-of-codecraft/commande.js");
 const { RenameDistrict } = await import("../mods/world-of-codecraft/rename-district.js");
-const { heroOf, district } = await import("../mods/world-of-codecraft/kit.js");
+const { activeTool, node, ToolsHeading } = await import("../mods/world-of-codecraft/tools.js");
+const { parseFiles, Inbox } = await import("../mods/world-of-codecraft/inbox.js");
+const { heroOf, district, hourName } = await import("../mods/world-of-codecraft/kit.js");
 const { state } = await import("herdr");
 const { div, images, nodes, labels } = await import("gpui-kit");
 hooks.deregister();
@@ -629,4 +632,87 @@ test("cancel, escape and stale district actions leave all names unchanged", t =>
   state.spaces.pop();
   stale.input.submit();
   assert.equal(state.lastRun,undefined);
+});
+
+test("local English clock switches at all seven boundaries and labels 17:02 Afternoon", () => {
+  for (const [hour,name] of [[0,"Midnight"],[5,"Dawn"],[8,"Morning"],[12,"Noon"],[14,"Afternoon"],[18,"Dusk"],[21,"Night"]]) {
+    assert.equal(hourName(new Date(2026,11,29,hour)),name);
+    assert.notEqual(hourName(new Date(2026,11,29,hour,-1)),name);
+  }
+  assert.equal(hourName(new Date(2026,11,29,17,2)),"Afternoon");
+});
+
+test("workspace tools share the terminal row and remember choices per district", async t => {
+  menuFixture(t);
+  const {readFile} = await import("node:fs/promises");
+  const root = state.layout = JSON.parse(await readFile(new URL("../layouts/World-of-Codecraft.json",import.meta.url)));
+  t.after(()=>{ for (const k of ["layout","wocc.tools.S","wocc.tools.T"]) delete state[k]; });
+  const header = Object.assign(new Fronton(),{now:new Date(),q:[],width:1080});
+  const panel = node(root,"tools"), stack = node(panel,"tools-body");
+  assert.deepEqual(node(node(root,"arene"),"workbench").children.map(n=>n.id),["main","tools"]);
+  assert.deepEqual(stack.children.map(n=>n.content.mod),["files","changes","world-of-codecraft"]);
+  assert.equal(activeTool(),null);
+  for (const mode of ["workshop","focus","immersion"]) {
+    node(root,"place").hidden = mode !== "workshop";
+    node(root,"place-immersion").hidden = mode !== "immersion";
+    labels.length = 0;
+    header.render();
+    assert.equal(nodes.get("tool-files").tooltip,"Files");
+    assert.ok(!labels.includes("Files"));
+  }
+  header.width=1920;
+  header.render();
+  assert.ok(labels.includes("Files"));
+  nodes.get("tool-changes").on_click();
+  assert.deepEqual(state.lastRun,["layout.show",{id:"tools"}]);
+  assert.equal(state["wocc.tools.S"],"changes");
+  panel.hidden=false;
+  stack.active="changes";
+  const switchTo = id => {
+    for (const s of state.spaces) s.active = s.id === id;
+    header.render();
+  };
+  switchTo("T");
+  assert.deepEqual(state.lastRun,["layout.hide",{id:"tools"}]);
+  panel.hidden=true;
+  header.render();
+  nodes.get("tool-inbox").on_click();
+  assert.equal(state["wocc.tools.T"],"inbox");
+  stack.active="inbox";
+  panel.hidden=false;
+  new ToolsHeading().render();
+  nodes.get("tools-close").on_click();
+  assert.equal(state["wocc.tools.T"],"");
+  panel.hidden=true;
+  switchTo("S");
+  assert.deepEqual(state.lastRun,["layout.show",{id:"tools"}]);
+  assert.equal(state["wocc.tools.S"],"changes");
+});
+
+test("inbox excludes links and unsafe entries, rejects replacements and never overwrites", async t => {
+  const root = "/mock/data/inbox/files";
+  const record = (name,mode="100644") => "4:9:123:12:"+mode+":"+root+"/"+name;
+  const name = "测试: $file.txt";
+  const rows = parseFiles([record(name),record("link","120777"),record("../other"),record(".hidden")].join("\n"),root);
+  assert.deepEqual(rows.map(r=>r.name),[name]);
+  const inbox = Object.assign(new Inbox(),{root});
+  const calls = [];
+  t.after(()=>delete state.exec);
+  let job;
+  const cx = {notify(){},spawn:fn=>{job=fn(cx);}};
+  state.exec = async (cmd,args) => {
+    calls.push([cmd,args]);
+    return {code:0,stdout:record(name)};
+  };
+  inbox.act(rows[0],"copy",cx);
+  await job;
+  assert.equal(inbox.message,"alreadyExists");
+  assert.ok(calls.every(([cmd])=>cmd==="/usr/bin/stat"));
+  inbox.act({...rows[0],key:"old"},"trash",cx);
+  await job;
+  assert.equal(inbox.message,"actionFailed");
+  assert.ok(calls.every(([cmd])=>cmd==="/usr/bin/stat"));
+  inbox.act(rows[0],"open",cx);
+  await job;
+  assert.deepEqual(calls.at(-1),["/usr/bin/open",[root+"/"+name]]);
 });

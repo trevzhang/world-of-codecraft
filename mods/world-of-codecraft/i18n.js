@@ -37,6 +37,11 @@ export function detectLang(cx) {
 /** Every visible string, by key. A function takes the values it needs. */
 const S = {
   en: {
+    commitAll: "Commit stages all changes", openFolder: "Open Inbox Folder",
+    inboxEmpty: "Drop files into the Inbox folder to see them here.",
+    copyDesktop: "Copy to Desktop", moveTrash: "Move to Trash",
+    copied: "Copied to Desktop", trashed: "Moved to Trash", alreadyExists: "File already on Desktop",
+    macOnly: "Inbox requires macOS.", inboxError: "Cannot read Inbox.", actionFailed: "File action failed.",
     village: "Valbrume",
     villageOf: (v) => `village of ${v}`,
     pct: (n) => `${n}%`,
@@ -53,7 +58,7 @@ const S = {
       idle: { mot: "Resting", fr: "rests by the campfire" },
     },
     board: { blocked: "need help", done: "to turn in", working: "on a quest", idle: "resting" },
-    hours: ["Matins", "Lauds", "Terce", "Sext", "None", "Vespers", "Compline"],
+    hours: ["Midnight", "Dawn", "Morning", "Noon", "Afternoon", "Dusk", "Night"],
     days: "d",
     home: "Home",
     district: (n, name) => `District ${n} · ${name}`,
@@ -68,7 +73,7 @@ const S = {
     waitingOne: (name, blocked) => `${name} ${blocked ? "is waiting" : "is done"}`,
     waitingTip: (title, blocked) => `${title} ${blocked ? "awaits your orders" : "is back from a quest"} (click: go there)`,
     questTab: (name) => `Quest: ${name}`,
-    hourTip: (hour, night) => `${hour} (canonical hour) · ${night ? "night" : "day"}`,
+    hourTip: hour => `${hour} · Local time`,
     heroesAtWork: "heroes at work",
     heroesTip: (busy, all) => `${busy} heroes at work, ${all} agents in the village`,
     untilFair: "until the fair",
@@ -128,6 +133,11 @@ const S = {
     fair: (t) => `The fair: reset in ${t}`,
   },
   fr: {
+    commitAll: "Commit inclut tout", openFolder: "Ouvrir le dossier Inbox",
+    inboxEmpty: "Déposez vos fichiers dans le dossier Inbox.",
+    copyDesktop: "Copier sur le bureau", moveTrash: "Corbeille",
+    copied: "Copié sur le bureau", trashed: "Mis à la corbeille", alreadyExists: "Fichier déjà présent",
+    macOnly: "Inbox nécessite macOS.", inboxError: "Lecture impossible.", actionFailed: "Échec de l’action.",
     village: "Valbrume",
     villageOf: (v) => `village de ${v}`,
     pct: (n) => `${n} %`,

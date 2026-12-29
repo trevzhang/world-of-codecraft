@@ -25,11 +25,17 @@ done
 say() { [ "$QUIET" = 1 ] || echo "$@"; }
 
 [ -d "$DEST" ] || { echo "Herdr home not found: $DEST (start the Herdr app once first)" >&2; exit 1; }
+for panel in files changes; do
+  [ -f "$DEST/mods/$panel/main.js" ] || {
+    echo "Herdr's $panel panel is missing. Start or update Herdr before installing." >&2
+    exit 1
+  }
+done
 mkdir -p "$DEST/mods" "$DEST/layouts" "$DEST/themes"
 
 # the mod: an exact copy (rsync only rewrites what changed, so Herdr reloads once)
 [ -L "$DEST/mods/world-of-codecraft" ] && rm -f "$DEST/mods/world-of-codecraft"
-rsync -a --delete --exclude '.DS_Store' "$REPO/mods/world-of-codecraft/" "$DEST/mods/world-of-codecraft/"
+rsync -a --delete --exclude '.DS_Store' --exclude 'gpui-kit.d.ts' --exclude 'jsconfig.json' "$REPO/mods/world-of-codecraft/" "$DEST/mods/world-of-codecraft/"
 for f in layouts/World-of-Codecraft.json layouts/World-of-Codecraft.png themes/World-of-Codecraft.json; do
   [ -L "$DEST/$f" ] && rm -f "$DEST/$f" # a symlink left by an older setup
   rsync -a "$REPO/$f" "$DEST/$f"

@@ -7,12 +7,13 @@
 // the district's banner and a parchment scroll with the district and quest. On the right,
 // the waiting-heroes button (click: go to the next one), then the hour plaque.
 
+import { node, syncTools, toolButtons } from "./tools.js";
 import { navigateQuest } from "./quest-nav.js";
 import { syncHeroes } from "./identities.js";
 import { syncNewQuest, syncMarks, reminders, openReminder } from "./quest-menu.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { spaces, agents, run, props, layout, nextCommand, window as appWindow } from "herdr";
+import { spaces, agents, run, props, layout, nextCommand, settings, window as appWindow } from "herdr";
 import { VILLAGE, district, clip, heroOf, heroTitle, hourName, hhmm, isNight, readQuotas, left } from "./kit.js";
 import { P, DECO, TEXTE, bar, pic, txt, button, mark, banner } from "./ui.js";
 import { DEMO_SPACES } from "./demo.js";
@@ -21,7 +22,6 @@ import { t, detectLang } from "./i18n.js";
 // Immersive mode lives in the one layout: the big village (place-immersion) and the command panel
 // (commande) are shown, the bottom village (place) hidden, and the terminal (arene) shrinks to 400 px.
 // These are layout clicks, so the mode survives restarts.
-const node = (n, id) => (!n || typeof n !== "object" ? null : n.id === id ? n : (n.children ?? []).map((c) => node(c, id)).find(Boolean) ?? null);
 function currentMode() {
   const root = layout();
   const upper = node(root, "place-immersion");
@@ -91,15 +91,15 @@ export default class Fronton {
     return this.plaque(`res-${acc}`, icon, `${t("pct", rem)}${q.stale ? " ?" : ""}`, five, tip, rem <= 20);
   }
 
-  mode() {
+  mode(compact) {
     const mode = currentMode();
     const on = mode === "immersion";
     const label = t(mode === "focus" ? "showVillage" : "focusMode");
     return h_flex().flex_none().gap(2).items_center()
-      .child(button("mode", txt(on ? t("workshop") : t("immersion"), 16, P.cream, 800),
+      .child(button("mode", compact ? pic("ic-zoom",13,11) : txt(on ? t("workshop") : t("immersion"), 16, P.cream, 800),
         () => toggleMode("immersion"),
         { h: 28, tip: on ? t("workshopTip") : t("immersionTip") }))
-      .child(button("toggle-village", txt(label, 16, P.cream, 800),
+      .child(button("toggle-village", compact ? pic("ic-heros",22,18) : txt(label, 16, P.cream, 800),
         () => toggleMode("focus"),
         { h: 28, tip: `${label} (ctrl-shift-j)` }));
   }
@@ -116,7 +116,11 @@ export default class Fronton {
     const busy = all.filter((a) => a.status === "working").length;
     const win = appWindow();
     const mac = (win?.platform ?? "macos") === "macos" && !win?.fullscreen;
+    const root = layout();
+    const width = (this.width ?? 1600) - (mac ? 84 : 10);
+    if (!props()?.demo) syncTools(this, sp, root);
     const night = isNight(this.now);
+    const showQuotas = width >= 1680;
     const resets = this.q.map((q) => q.week?.resets).filter(Boolean);
     const fair = resets.length ? left(Math.min(...resets)) : "";
     const gold = this.quota("A", t("gold"), pic("ic-or", 32, 24));
@@ -133,7 +137,7 @@ export default class Fronton {
         : t("unreadCount", count);
       alert = button("alerte", [
         mark(isB ? "blocked" : "done"),
-        txt(label, 16, isB ? P.goldHi : P.cream, 800),
+        txt(width < 1240 ? String(count) : label, 16, isB ? P.goldHi : P.cream, 800),
       ], () => isB ? run("agent.focus", { terminal: target.address }) : openReminder(pending[0]), {
         face: isB ? "or" : "", h: 28,
         tip: isB ? t("waitingTip", heroTitle(h), true) : (h?.tip ?? pending[0].tab.name),
@@ -160,22 +164,27 @@ export default class Fronton {
         .child(txt(hhmm(this.now), 20, P.goldHi, 800)));
 
     return div().id("fronton").size_full().relative().overflow_hidden().bg(P.well)
+      .on_size_change((size, cx) => {
+        const width = Math.round(size.width / (settings()?.zoom || 1));
+        if (width > 0 && width !== this.width) { this.width = width; cx.notify(); }
+      })
       .children(bar("poutre"))
       .child(h_flex().absolute().left(mac ? 84 : 10).right(10).top(0).h(44).gap(8).items_center()
         // crest and title in their cartouche
-        .child(div().relative().flex_none().w(284).h(42)
+        .when(width >= 1040, el => el.child(div().relative().flex_none().w(284).h(42)
           .child(pic("cartouche", 284, 42).absolute().left(0).top(0))
           .child(div().absolute().left(10).top(3).child(pic("blason", 30, 36)))
           .child(v_flex().absolute().left(46).top(0).bottom(0).justify_center()
             .child(div().font_family(DECO).font_weight(700).text_size(17).line_height(1.1).text_color(P.goldHi).child("World of Codecraft"))
-            .child(txt(t("villageOf", VILLAGE), 13, P.muted, 700).line_height(1.1))))
-        .when(Boolean(gold), (el) => el.child(gold))
-        .when(Boolean(wood), (el) => el.child(wood))
-        .child(this.plaque("res-heros", pic("ic-heros", 26, 22), `${busy} / ${all.length}`, t("heroesAtWork"), t("heroesTip", busy, all.length)))
-        .when(resets.length > 0, (el) => el.child(this.plaque("res-foire", pic("ic-sablier", 22, 28), fair || "—", t("untilFair"), t("fairTip"))))
+            .child(txt(t("villageOf", VILLAGE), 13, P.muted, 700).line_height(1.1)))))
+        .when(showQuotas && Boolean(gold), (el) => el.child(gold))
+        .when(showQuotas && Boolean(wood), (el) => el.child(wood))
+        .when(width >= 760, el => el.child(this.plaque("res-heros", pic("ic-heros", 26, 22), `${busy} / ${all.length}`, t("heroesAtWork"), t("heroesTip", busy, all.length))))
+        .when(showQuotas && resets.length > 0, (el) => el.child(this.plaque("res-foire", pic("ic-sablier", 22, 28), fair || "—", t("untilFair"), t("fairTip"))))
         .child(div().flex_1().min_w(0).flex().justify_center().when(Boolean(scroll), (el) => el.child(scroll)))
         .when(Boolean(alert), (el) => el.child(alert))
-        .child(this.mode())
+        .when(Boolean(node(root,"tools")), el => el.child(toolButtons(root, width < 1350)))
+        .child(this.mode(width < 640))
         .child(hour));
   }
 }
