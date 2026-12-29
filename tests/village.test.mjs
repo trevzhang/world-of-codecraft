@@ -22,12 +22,17 @@ const ui = `
       };
     }});
   }
+  export const Input = {new:element}, InputState = {new:({value})=>({
+    value:()=>value, set_value:v=>value=v, on(event,fn){this[event]=fn;},
+    focus(){this.focused=true;}, set_selected_range(range){this.range=range;}
+  })};
   export const div = element, h_flex = element, v_flex = element, svg = element;
   export const image = path => { images.push(path); return element(); };
   export const PathBuilder = element(), Background = element();
 `;
 const herdr = `
-  export const settings = () => ({zoom:state.zoom ?? 1}), nextCommand = null, window = () => null, openOverlay = spec => state.popup = spec, state = {}, checking = () => false, machines = () => [], closeOverlay = () => {};
+  export const keys = () => [{section:"global",action:"space.rename",keys:"shift-f2"}];
+  export const settings = () => ({zoom:state.zoom ?? 1}), nextCommand = null, window = () => null, openOverlay = spec => state.popup = spec, state = {}, checking = () => false, machines = () => [], closeOverlay = id => state.closed = id;
   export const agents = () => state.heroes, focused = () => ({terminal: state.selected, agent: state.agent});
   export const props = () => ({immersion: state.immersion, tabId: "A", ...state.props}), layout = () => state.layout ?? {};
   export const shared = key => state[key], setShared = (key, value) => state[key] = value;
@@ -47,7 +52,8 @@ const { default: Tableau } = await import("../mods/world-of-codecraft/tableau.js
 const { default: PaneHead } = await import("../mods/world-of-codecraft/pane.js");
 const { QuestMenu, syncNewQuest, reminders, openReminder } = await import("../mods/world-of-codecraft/quest-menu.js");
 const { selectedUnit, focusPanel } = await import("../mods/world-of-codecraft/commande.js");
-const { heroOf } = await import("../mods/world-of-codecraft/kit.js");
+const { RenameDistrict } = await import("../mods/world-of-codecraft/rename-district.js");
+const { heroOf, district } = await import("../mods/world-of-codecraft/kit.js");
 const { state } = await import("herdr");
 const { div, images, nodes, labels } = await import("gpui-kit");
 hooks.deregister();
@@ -439,14 +445,14 @@ function menuFixture(t) {
     {tab:"C",terminal:"t4",focused:true,cwd:"/target"}
   ];
   t.after(() => {
-    for (const k of ["props","panes","spaces","popup","lastRun","heroes","wocc.questMarks","wocc.newQuest"]) delete state[k];
+    for (const k of ["props","panes","spaces","popup","closed","lastRun","heroes","wocc.questMarks","wocc.newQuest"]) delete state[k];
   });
 }
 
 test("district menu creates one tab in the target's selected folder and ignores stale targets", t => {
   menuFixture(t);
   openBoardMenu("district-menu-T");
-  assert.equal(state.popup.height,36);
+  assert.equal(state.popup.height,72);
   assert.ok(!nodes.has("quest-close"));
   const create = nodes.get("district-new").on_click;
   create();
@@ -574,4 +580,53 @@ test("districts and actions scroll together below the heading, outside the fixed
       assert.equal(nodes.has("selected-unit"),mode === "focus");
     }
   }
+});
+
+function renameDialog() {
+  labels.length = 0;
+  openBoardMenu("district-menu-T");
+  assert.ok(labels.includes("⇧ F2"));
+  nodes.get("district-rename").on_click();
+  assert.deepEqual(state.popup.props,{role:"renameDistrict",districtId:"T"});
+  assert.equal(state.lastRun,undefined);
+  state.props = {...state.popup.props,overlay:"dialog"};
+  const dialog = new RenameDistrict();
+  dialog.init(state.props,{focus_handle:()=>({}),timer:{after(){}}});
+  dialog.render();
+  return dialog;
+}
+
+test("rename targets the right-clicked district, preserves custom paths and resets automatic names", t => {
+  menuFixture(t);
+  const space = state.spaces[1];
+  Object.assign(space,{named:true,name:"服务 / SDK 🔧"});
+  const dialog = renameDialog();
+  assert.equal(dialog.input.value(),space.name);
+  assert.equal(dialog.input.focused,true);
+  assert.deepEqual(dialog.input.range,{start:0,end:space.name.length});
+  dialog.input.set_value("登录 / API");
+  dialog.input.submit();
+  assert.deepEqual(state.lastRun,["space.rename",{id:"T",name:"登录 / API"}]);
+  assert.equal(state.closed,"dialog");
+  assert.equal(district(space).nom,space.name);
+  assert.equal(district({...space,named:false,name:"~/Code/SDK"}).nom,"SDK");
+  renameDialog().input.set_value("");
+  nodes.get("rename-save").on_click();
+  assert.deepEqual(state.lastRun,["space.rename",{id:"T",name:""}]);
+});
+
+test("cancel, escape and stale district actions leave all names unchanged", t => {
+  menuFixture(t);
+  renameDialog();
+  nodes.get("rename-cancel").on_click();
+  assert.equal(state.closed,"dialog");
+  assert.equal(state.lastRun,undefined);
+  renameDialog();
+  nodes.get("rename-district").on_key_down({key:"escape"},{stop_propagation(){}});
+  assert.equal(state.closed,"dialog");
+  assert.equal(state.lastRun,undefined);
+  const stale = renameDialog();
+  state.spaces.pop();
+  stale.input.submit();
+  assert.equal(state.lastRun,undefined);
 });

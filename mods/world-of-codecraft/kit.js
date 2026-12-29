@@ -175,7 +175,7 @@ const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"
 export function district(sp) {
   const h = hash(sp.id);
   const raw = String(sp.name ?? "");
-  const nom = raw === "~" ? t("home") : raw.replace(/^~\//, "").split("/").pop();
+  const nom = sp.named ? raw : raw === "~" ? t("home") : raw.replace(/^~\//, "").split("/").pop();
   return {
     color: COLORS[h % COLORS.length],
     charge: CHARGES[(h >>> 4) % CHARGES.length],

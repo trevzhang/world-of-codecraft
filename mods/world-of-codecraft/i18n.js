@@ -85,6 +85,8 @@ const S = {
     heroes: (n) => `${n} ${n === 1 ? "hero" : "heroes"}`,
     sessionsHere: (s) => `${s} in this district`,
     districts: "Districts",
+    rename: "Rename", renameDistrict: "Rename District", districtName: "District Name",
+    renameHint: "Leave empty to restore the default name.", cancel: "Cancel", save: "Save",
     newQuestAction: "New Quest", newQuest: "Quest", newQuestTip: "Start a new quest (a new tab in this district)",
     newDistrict: "District", newDistrictTip: "Found a new district (a new space)",
     // command panel
@@ -170,6 +172,8 @@ const S = {
     heroes: (n) => `${n} héros`,
     sessionsHere: (s) => `${s} dans ce quartier`,
     districts: "Quartiers",
+    rename: "Renommer", renameDistrict: "Renommer le quartier", districtName: "Nom du quartier",
+    renameHint: "Laissez ce champ vide pour rétablir le nom par défaut.", cancel: "Annuler", save: "Enregistrer",
     newQuestAction: "Nouvelle quête", newQuest: "Quête", newQuestTip: "Afficher une nouvelle quête (nouvel onglet dans ce quartier)",
     newDistrict: "Quartier", newDistrictTip: "Fonder un nouveau quartier (nouvel espace)",
     map: "Carte de Valbrume",

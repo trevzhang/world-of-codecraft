@@ -1,9 +1,9 @@
 import { terminalUnit } from "./terminal-units.js";
 import { visibleQuests } from "./quest-nav.js";
 import { changeHeroRow } from "./hero-menu.js";
-import { div } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, checking, closeOverlay, openOverlay, focused, machines, panes, props, run, setShared, shared, spaces } from "herdr";
+import { agents, checking, closeOverlay, openOverlay, keys, focused, machines, panes, props, run, setShared, shared, spaces } from "herdr";
 import { P, mark, pic, txt } from "./ui.js";
 import { t } from "./i18n.js";
 import { canMarkUnread, completion, reconcile, unread } from "./quests.js";
@@ -70,16 +70,17 @@ export function openBoardMenu(at, target) {
   const district = target.districtId != null;
   const hasTerminal = !district && panes().some(p => p.tab === target.tabId && p.terminal);
   openOverlay({ mod: "world-of-codecraft", kind: "popup", frame: "none", at,
-    width: district ? 184 : 208, height: 36 * (district ? 1 : hasTerminal ? 3 : 2),
+    width: 208, height: 36 * (hasTerminal ? 3 : 2),
     props: { role: "questMenu", ...target, hasTerminal } });
 }
 
-function actionRow(id, icon, label, action, danger = false) {
+function actionRow(id, icon, label, action, danger = false, shortcut = "") {
   return h_flex().id(id).h(36).px(10).gap(8).items_center()
     .bg(P.enamel).border_1().border_color(P.goldLo).rounded(3).cursor_pointer()
     .hover(s => s.bg(danger ? "#551b21" : P.enamelHi))
-    .child(div().w(16).child(pic(icon, 13, 11)))
-    .child(txt(t(label), 15, danger ? "#ffaaaa" : P.cream, 700))
+    .child(div().w(16).child(typeof icon === "string" ? pic(icon, 13, 11) : icon))
+    .child(txt(t(label), 15, danger ? "#ffaaaa" : P.cream, 700).flex_1())
+    .when(Boolean(shortcut), el => el.child(txt(shortcut, 14, P.muted)))
     .on_click(action);
 }
 
@@ -135,10 +136,21 @@ export class QuestMenu {
   render() {
     const { tabId, overlay, paneId, districtId, hasTerminal } = props() ?? {};
     if (paneId) return changeHeroRow(tabId, overlay, paneId);
-    if (districtId != null) return actionRow("district-new", "ic-plus", "newQuestAction", () => {
-      closeOverlay(overlay);
-      newQuest(districtId);
-    });
+    if (districtId != null) {
+      const shortcut = keys().find(k => k.section === "global" && k.action === "space.rename")?.keys;
+      const quill = svg("mods/world-of-codecraft/art/ic-quill.svg").size(16).text_color(P.goldHi);
+      return v_flex()
+        .child(actionRow("district-new", "ic-plus", "newQuestAction", () => {
+          closeOverlay(overlay);
+          newQuest(districtId);
+        }))
+        .child(actionRow("district-rename", quill, "rename", () => {
+          closeOverlay(overlay);
+          if (!spaces().some(s => s.id === districtId)) return;
+          openOverlay({ mod: "world-of-codecraft", kind: "dialog", frame: "none",
+            width: 420, height: 228, props: { role: "renameDistrict", districtId } });
+        }, false, shortcut === "shift-f2" ? "⇧ F2" : shortcut));
+    }
     const menu = v_flex().child(this.markRow());
     if (hasTerminal) menu.child(changeHeroRow(tabId, overlay));
     return menu.child(actionRow("quest-close", "ic-close", "close", () => {

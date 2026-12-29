@@ -58,6 +58,8 @@ the terminal. Ctrl+Shift+J follows the same button in all three modes.
 - Right-click a district header or its status counts and choose **New Quest**
   to append a terminal to that district and switch to it. **+ Quest** does the same
   in the current district. Both use the target district’s selected tab directory when available.
+- Right-click a district header or its status counts and choose **Rename**.
+  Enter saves, Esc cancels, and saving an empty field restores Herdr’s automatic name.
 - Right-click a quest row and choose **Close** to close the whole tab, including
   all its split terminals. Herdr asks before closing the last tab in a district.
   Right-clicking a portrait still opens only **Change Hero**.
