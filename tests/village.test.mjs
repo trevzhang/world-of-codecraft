@@ -7,12 +7,15 @@ import { registerHooks } from "node:module";
 const ui = `
   export const ScrollHandle = {new: () => ({})}, labels = [], images = [], nodes = new Map();
   function element() {
-    const data = {};
+    const data = {kids:[]};
     return new Proxy(data, { get(obj, key, self) {
+      if (key === "kids" || key === "nodeId") return data[key];
       if (key === "when") return (yes, fn) => yes ? fn(self) : self;
       if (key === "on_mouse_down") return (button, fn) => { data[button + "Down"] = fn; return self; };
       return value => {
-        if (key === "id") nodes.set(value, data);
+        if (key === "id") { data.nodeId = value; nodes.set(value, data); }
+        if (key === "child") data.kids.push(value);
+        if (key === "children") data.kids.push(...value);
         if (key === "child" && typeof value === "string") labels.push(value);
         data[key] = value;
         return self;
@@ -544,5 +547,31 @@ test("abandoned or expired creates never take focus", t => {
     syncNewQuest(list);
     assert.equal(state.lastRun,undefined);
     assert.ok(!state["wocc.newQuest"]);
+  }
+});
+
+test("districts and actions scroll together below the heading, outside the fixed hero panel", t => {
+  menuFixture(t);
+  t.after(() => delete state.layout);
+  const board = new Tableau();
+  board.init();
+  for (const mode of ["focus", "workshop", "immersion"]) {
+    state.layout = {children:[
+      {id:"place",hidden:mode !== "workshop"},
+      {id:"place-immersion",hidden:mode !== "immersion"}
+    ]};
+    for (const count of [1,30]) {
+      state.spaces[1].tabs = Array.from({length:count}, (_,i) => ({id:"T"+i,index:i+1,panes:1}));
+      nodes.clear();
+      board.render();
+      const viewport = nodes.get("quest-viewport");
+      assert.deepEqual(viewport.kids.map(k=>k.nodeId),["quartiers"]);
+      const [anchor, first, second, actions] = nodes.get("quartiers").kids;
+      assert.equal(anchor.nodeId,undefined);
+      assert.equal(first.nodeId,"quartier-S");
+      assert.equal(second.nodeId,"quartier-T");
+      assert.deepEqual(actions.kids.map(k=>k.nodeId),["nouvelle-quete","nouveau-quartier"]);
+      assert.equal(nodes.has("selected-unit"),mode === "focus");
+    }
   }
 });

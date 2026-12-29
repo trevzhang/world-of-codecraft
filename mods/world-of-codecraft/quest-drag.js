@@ -110,11 +110,12 @@ export class QuestDrag {
     if (target) run("tab.move", { id: d.id, index: target.index });
   }
 
-  bind(list) {
+  bind(list, content) {
     // Observe window drags on a stationary wrapper, not the scrolling content.
-    const viewport = list.relative().track_scroll(this.scroll)
-      .child(div().absolute().left(0).top(this.drag?.anchor ?? 0).size(1));
-    return div().id("quest-viewport").flex().flex_col().flex_1().min_h(0).child(viewport)
+    const scroll = list.relative().track_scroll(this.scroll)
+      .child(div().absolute().left(0).top(this.drag?.anchor ?? 0).size(1))
+      .children(content);
+    return div().id("quest-viewport").flex().flex_col().flex_1().min_h(0).child(scroll)
       .on_window_mouse_move((e, cx) => this.pointer(e, cx, false))
       .on_window_mouse_up("left", (e, cx) => this.pointer(e, cx, true));
   }

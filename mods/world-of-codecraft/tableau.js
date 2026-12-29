@@ -119,6 +119,10 @@ export default class Tableau {
     const sessions = list.reduce((n, sp) => n + sp.tabs.reduce((m, t) => m + (t.panes || 0), 0), 0);
     const T = frameT("cadre");
     const add = (id, label, tip, fn) => button(id, [pic("ic-plus", 11, 11), txt(label, 15, P.cream, 800)], fn, { tip }).flex_1();
+    const cards = list.map((sp) => this.district(sp, all, marks, standby));
+    const actions = h_flex().mx(2).mt(10).gap(6)
+      .child(add("nouvelle-quete", t("newQuest"), t("newQuestTip"), () => newQuest()))
+      .child(add("nouveau-quartier", t("newDistrict"), t("newDistrictTip"), () => run("space.new", {})));
     return div().id("tableau").size_full().relative().bg(P.leather)
       .on_size_change(({width}) => {
         if (demo || checking() || !(width > 0)) return;
@@ -128,11 +132,7 @@ export default class Tableau {
       .child(gradient("#2b1e16", "#100b0a", 165))
       .child(v_flex().absolute().left(T).right(T).top(T).bottom(T)
         .child(this.heading(t("districts"), t("sessions", sessions)))
-        .child(this.drag.bind(v_flex().id("quartiers").flex_1().min_h(0).overflow_y_scrollbar().px(2).pb(10))
-          .children(list.map((sp) => this.district(sp, all, marks, standby)))
-          .child(h_flex().mx(2).mt(10).gap(6)
-            .child(add("nouvelle-quete", t("newQuest"), t("newQuestTip"), () => newQuest()))
-            .child(add("nouveau-quartier", t("newDistrict"), t("newDistrictTip"), () => run("space.new", {})))))
+        .child(this.drag.bind(v_flex().id("quartiers").flex_1().min_h(0).overflow_y_scrollbar().px(2).pb(10), [...cards, actions]))
         .when(focusMode(), (el) => el.child(focusPanel())))
       .children(frame("cadre"));
   }
