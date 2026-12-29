@@ -24,9 +24,9 @@ const ui = `
   export const PathBuilder = element(), Background = element();
 `;
 const herdr = `
-  export const settings = null, nextCommand = null, window = () => null, openOverlay = spec => state.popup = spec, state = {}, checking = () => false, machines = () => [], closeOverlay = () => {};
+  export const settings = () => ({zoom:state.zoom ?? 1}), nextCommand = null, window = () => null, openOverlay = spec => state.popup = spec, state = {}, checking = () => false, machines = () => [], closeOverlay = () => {};
   export const agents = () => state.heroes, focused = () => ({terminal: state.selected, agent: state.agent});
-  export const props = () => ({immersion: state.immersion, tabId: "A", ...state.props}), layout = () => ({});
+  export const props = () => ({immersion: state.immersion, tabId: "A", ...state.props}), layout = () => state.layout ?? {};
   export const shared = key => state[key], setShared = (key, value) => state[key] = value;
   export const spaces = () => state.spaces ?? [], panes = () => state.panes ?? [], setAgentOrder = () => {}, run = (...args) => state.lastRun = args;
   export const home = () => "", exec = null, readTextFile = null;
@@ -79,7 +79,7 @@ function village(immersion) {
 for (const immersion of [false, true]) {
   test((immersion ? "Immersion" : "Workshop") + " follows static heroes without a frame timer", () => {
     const { render, timers } = village(immersion);
-    const width = immersion ? 1080 : 818;
+    const width = immersion ? 1080 : 806;
     for (const [status, pose] of [["idle","rest"], ["working","work"], ["blocked","idle"], ["done","idle"], ["idle","rest"]]) {
       const sprites = render(status);
       const world = nodes.get("monde"), hero = nodes.get("unite-t3");
@@ -108,7 +108,7 @@ test("manual pan survives a status change until another hero is selected", () =>
   state.heroes.push({ address: "t9", status: "idle", program: { key: "codex" } });
   state.selected = "t9";
   render("working");
-  assert.equal(nodes.get("unite-t9").left + nodes.get("monde").left, 409);
+  assert.equal(nodes.get("unite-t9").left + nodes.get("monde").left, 403);
 });
 
 test("switching off mid-walk snaps to the night sprite and stops animation timers", () => {
@@ -123,7 +123,7 @@ test("switching off mid-walk snaps to the night sprite and stops animation timer
   const sprites = render("working");
   assert.equal(place.mob.get("t3").legs.length, 0);
   assert.ok(sprites[0].endsWith("/work/00-n.png"));
-  assert.equal(nodes.get("unite-t3").left + nodes.get("monde").left, 409);
+  assert.equal(nodes.get("unite-t3").left + nodes.get("monde").left, 403);
   assert.deepEqual([...timers], [60000]);
   state["wocc.anim"] = true;
   assert.ok(render("working").length > 1);
@@ -137,7 +137,7 @@ test("new shell wins over stale agent focus even beyond the four visible guards"
   state.panes = [4,5,6,7,8].map(i => ({ terminal: "t" + i, pane: "p" + i, program: { shell: true } }));
   state["wocc.heroes"] = { p8: { id: "malfurion" } };
   render("working");
-  assert.equal(nodes.get("unite-t8").left + nodes.get("monde").left, 409);
+  assert.equal(nodes.get("unite-t8").left + nodes.get("monde").left, 403);
   assert.equal(selectedUnit().h.name, "Malfurion Stormrage");
   assert.equal(selectedUnit().h.cls, "guerrier");
   const codex = heroOf("t8", { key: "codex" }, "p8");
@@ -354,3 +354,140 @@ for (const immersion of [false, true]) {
     for (const key of ["spaces","panes","props","wocc.heroes"]) delete state[key];
   });
 }
+
+test("Workshop tracks the board width, minimap clicks and camera across resizes", () => {
+  const board = new Tableau();
+  board.init();
+  const {render,place} = village(false);
+  state["wocc.anim"] = true;
+  board.render();
+  const measure = nodes.get("tableau").on_size_change;
+  const cx = {notify() {}, stop_propagation() {}};
+  for (const width of [200,262,323,420]) {
+    measure({width,height:590},cx);
+    render("idle");
+    const row = nodes.get("place"), map = nodes.get("minicarte");
+    assert.equal(row.pl,6);
+    assert.equal(row.gap,6);
+    assert.equal(nodes.get("commande").w,width);
+    assert.equal(map.w,width-38);
+    const vw = 1080-width-12;
+    assert.equal(nodes.get("unite-t3").left + nodes.get("monde").left,vw/2);
+    map.leftDown({local_position:{x:map.w/2}},cx);
+    assert.equal(place.camX,1500-vw/2);
+    place.manual = false;
+  }
+  state.zoom = 1.25;
+  measure({width:525,height:740},cx);
+  nodes.get("place").on_size_change({width:1350,height:500},cx);
+  assert.equal(place.w,1080);
+  render("idle");
+  assert.equal(nodes.get("commande").w,420);
+  const map = nodes.get("minicarte");
+  map.leftDown({local_position:{x:map.w*state.zoom/2}},cx);
+  assert.equal(place.camX,1500-(1080-420-12)/2);
+  delete state.zoom;
+  measure({width:0,height:0},cx);
+  render("idle");
+  assert.equal(nodes.get("commande").w,420);
+  state.immersion = true;
+  render("idle");
+  assert.equal(nodes.get("place").pl,undefined);
+  assert.ok(!nodes.has("commande"));
+  assert.equal(state["wocc.view"].vw,1080);
+  state.layout = {children:[{id:"place",hidden:true},{id:"place-immersion",hidden:true}]};
+  nodes.clear();
+  board.render();
+  assert.equal(nodes.get("selected-unit").h,194);
+  measure({width:323,height:590},cx);
+  delete state.layout;
+  state.immersion = false;
+  render("idle");
+  assert.equal(nodes.get("commande").w,323);
+  delete state["wocc.boardWidth"];
+});
+
+function openBoardMenu(id) {
+  delete state.lastRun;
+  delete state.props;
+  const board = new Tableau();
+  board.init();
+  board.render();
+  let stopped = false;
+  nodes.get(id).rightDown({position:{x:21,y:45}}, {stop_propagation(){ stopped = true; }});
+  assert.ok(stopped);
+  assert.equal(state.lastRun,undefined);
+  assert.equal(board.drag.drag,null);
+  state.props = state.popup.props;
+  nodes.clear();
+  new QuestMenu().render();
+}
+
+function menuFixture(t) {
+  state.heroes = [{address:"t1",tab:"A",space:"S",status:"working",program:{key:"codex"}}];
+  state.spaces = [
+    {id:"S",name:"GPT",index:1,active:true,tabs:[{id:"A",index:1,active:true,panes:1}]},
+    {id:"T",name:"GPT",index:2,tabs:[{id:"B",index:1,panes:1},{id:"C",index:2,active:true,panes:2}]}
+  ];
+  state.panes = [
+    {tab:"A",terminal:"t1",focused:true,cwd:"/wrong"},
+    {tab:"B",terminal:"t2",cwd:"/other"},
+    {tab:"C",terminal:"t3",cwd:"/first"},
+    {tab:"C",terminal:"t4",focused:true,cwd:"/target"}
+  ];
+  t.after(() => {
+    for (const k of ["props","panes","spaces","popup","lastRun","heroes","wocc.questMarks"]) delete state[k];
+  });
+}
+
+test("district menu creates one tab in the target's selected folder and ignores stale targets", t => {
+  menuFixture(t);
+  openBoardMenu("district-menu-T");
+  assert.equal(state.popup.height,36);
+  assert.ok(!nodes.has("quest-close"));
+  const create = nodes.get("district-new").on_click;
+  create();
+  assert.deepEqual(state.lastRun,["tab.new",{space:"T",folder:"/target"}]);
+  state.panes = state.panes.filter(p => p.tab !== "C");
+  create();
+  assert.deepEqual(state.lastRun,["tab.new",{space:"T"}]);
+  delete state.lastRun;
+  state.spaces.pop();
+  create();
+  assert.equal(state.lastRun,undefined);
+});
+
+test("Close targets the entire background quest without selection, mark changes or confirmation bypass", t => {
+  menuFixture(t);
+  state["wocc.questMarks"] = {C:{manual:true}};
+  openBoardMenu("quete-C");
+  assert.equal(state.popup.height,108);
+  assert.ok(nodes.has("change-hero"));
+  assert.ok(!nodes.has("district-new"));
+  const close = nodes.get("quest-close").on_click;
+  close();
+  assert.deepEqual(state.lastRun,["tab.close",{id:"C"}]);
+  assert.deepEqual(state["wocc.questMarks"],{C:{manual:true}});
+  delete state.lastRun;
+  state.spaces[1].tabs.pop();
+  close();
+  assert.equal(state.lastRun,undefined);
+});
+
+test("Close remains available on working and mod-only tabs, never on a portrait", t => {
+  menuFixture(t);
+  openBoardMenu("quete-A");
+  assert.equal(nodes.get("quest-mark").on_click,undefined);
+  nodes.get("quest-close").on_click();
+  assert.deepEqual(state.lastRun,["tab.close",{id:"A"}]);
+  state.panes = state.panes.filter(p => p.tab !== "B");
+  openBoardMenu("quete-B");
+  assert.equal(state.popup.height,72);
+  assert.ok(nodes.has("quest-close"));
+  assert.ok(!nodes.has("change-hero"));
+  nodes.clear();
+  state.props = {tabId:"A",paneId:"p1"};
+  new QuestMenu().render();
+  assert.ok(nodes.has("change-hero"));
+  assert.ok(!nodes.has("quest-close"));
+});

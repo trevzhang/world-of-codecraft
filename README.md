@@ -55,6 +55,11 @@ the terminal. Ctrl+Shift+J follows the same button in all three modes.
 - Drag a quest up or down within its district. The gold line shows where it will
   land. Hold near the list edge to scroll, or release outside the rows to cancel.
   Reordering uses Herdr's tab order and keeps the current quest open.
+- Right-click a district header or its status counts and choose **New Quest**
+  to open a terminal there. It uses the selected tab's working directory when available.
+- Right-click a quest row and choose **Close** to close the whole tab, including
+  all its split terminals. Herdr asks before closing the last tab in a district.
+  Right-clicking a portrait still opens only **Change Hero**.
 - Right-click a quest and choose **Mark as Unread** or **Mark as Read**.
   **Mark as Unread** is disabled while any hero in the quest is working or blocked.
   A manual mark clears when work starts, a hero becomes blocked, or you open

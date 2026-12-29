@@ -85,19 +85,19 @@ test("busy rows have no unread action and stale menu clicks cannot set a mark", 
   state.marks = {};
   for (const status of ["working", "blocked"]) {
     state.heroes = [];
-    const open = menu.render();
+    const open = menu.markRow();
     assert.equal(typeof open.click, "function");
     state.heroes = [{ tab: "A", status }];
-    assert.equal(menu.render().click, undefined);
+    assert.equal(menu.markRow().click, undefined);
     open.click();
     assert.deepEqual(state.marks, {});
   }
   state.heroes.push({ tab: "A", address: "t2", status: "done", since: 1 });
-  menu.render().click();
+  menu.markRow().click();
   assert.ok(state.marks.A.read);
-  assert.equal(menu.render().click, undefined);
+  assert.equal(menu.markRow().click, undefined);
   state.heroes = [];
-  menu.render().click();
+  menu.markRow().click();
   assert.equal(state.marks.A.manual, true);
   state.heroes = [];
 });

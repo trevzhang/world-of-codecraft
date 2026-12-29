@@ -3,8 +3,8 @@ import { visibleQuests } from "./quest-nav.js";
 import { changeHeroRow } from "./hero-menu.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, checking, closeOverlay, focused, machines, panes, props, run, setShared, shared, spaces } from "herdr";
-import { P, mark, txt } from "./ui.js";
+import { agents, checking, closeOverlay, openOverlay, focused, machines, panes, props, run, setShared, shared, spaces } from "herdr";
+import { P, mark, pic, txt } from "./ui.js";
 import { t } from "./i18n.js";
 import { canMarkUnread, completion, reconcile, unread } from "./quests.js";
 
@@ -66,13 +66,49 @@ export function syncMarks(header, list, heroes) {
   if (active) header.lastTab = active;
 }
 
+export function openBoardMenu(at, target) {
+  const district = target.districtId != null;
+  const hasTerminal = !district && panes().some(p => p.tab === target.tabId && p.terminal);
+  openOverlay({ mod: "world-of-codecraft", kind: "popup", frame: "none", at,
+    width: district ? 184 : 208, height: 36 * (district ? 1 : hasTerminal ? 3 : 2),
+    props: { role: "questMenu", ...target, hasTerminal } });
+}
+
+function actionRow(id, icon, label, action, danger = false) {
+  return h_flex().id(id).h(36).px(10).gap(8).items_center()
+    .bg(P.enamel).border_1().border_color(P.goldLo).rounded(3).cursor_pointer()
+    .hover(s => s.bg(danger ? "#551b21" : P.enamelHi))
+    .child(div().w(16).child(pic(icon, 13, 11)))
+    .child(txt(t(label), 15, danger ? "#ffaaaa" : P.cream, 700))
+    .on_click(action);
+}
+
+function newQuest(spaceId) {
+  const space = spaces().find(s => s.id === spaceId);
+  if (!space) return;
+  const active = space.tabs.find(tab => tab.active);
+  const terminals = active ? panes().filter(p => p.tab === active.id && p.terminal) : [];
+  const folder = terminals.find(p => p.focused)?.cwd || terminals.find(p => p.cwd)?.cwd;
+  run("tab.new", folder ? { space: spaceId, folder } : { space: spaceId });
+}
+
 export class QuestMenu {
   render() {
-    const { tabId, overlay, paneId } = props() ?? {};
+    const { tabId, overlay, paneId, districtId, hasTerminal } = props() ?? {};
     if (paneId) return changeHeroRow(tabId, overlay, paneId);
-    const row = this.markRow();
-    if (!panes().some(p => p.tab === tabId && p.terminal)) return row;
-    return v_flex().child(row).child(changeHeroRow(tabId, overlay));
+    if (districtId != null) return actionRow("district-new", "ic-plus", "newQuestAction", () => {
+      closeOverlay(overlay);
+      newQuest(districtId);
+    });
+    const menu = v_flex().child(this.markRow());
+    if (hasTerminal) menu.child(changeHeroRow(tabId, overlay));
+    return menu.child(actionRow("quest-close", "ic-close", "close", () => {
+      closeOverlay(overlay);
+      // Let Herdr handle confirmation and focus. Never fall back to the current tab.
+      if (tabId && spaces().some(s => s.tabs.some(tab => tab.id === tabId))) {
+        run("tab.close", { id: tabId });
+      }
+    }, true));
   }
 
   markRow() {

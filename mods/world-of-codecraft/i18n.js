@@ -85,7 +85,7 @@ const S = {
     heroes: (n) => `${n} ${n === 1 ? "hero" : "heroes"}`,
     sessionsHere: (s) => `${s} in this district`,
     districts: "Districts",
-    newQuest: "Quest", newQuestTip: "Start a new quest (a new tab in this district)",
+    newQuestAction: "New Quest", newQuest: "Quest", newQuestTip: "Start a new quest (a new tab in this district)",
     newDistrict: "District", newDistrictTip: "Found a new district (a new space)",
     // command panel
     map: "Map of Valbrume",
@@ -170,7 +170,7 @@ const S = {
     heroes: (n) => `${n} héros`,
     sessionsHere: (s) => `${s} dans ce quartier`,
     districts: "Quartiers",
-    newQuest: "Quête", newQuestTip: "Afficher une nouvelle quête (nouvel onglet dans ce quartier)",
+    newQuestAction: "Nouvelle quête", newQuest: "Quête", newQuestTip: "Afficher une nouvelle quête (nouvel onglet dans ce quartier)",
     newDistrict: "Quartier", newDistrictTip: "Fonder un nouveau quartier (nouvel espace)",
     map: "Carte de Valbrume",
     selected: "Unité choisie",

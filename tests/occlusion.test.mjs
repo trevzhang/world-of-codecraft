@@ -6,7 +6,7 @@ const hooks = registerHooks({
   resolve(name, ctx, next) {
     if (!["gpui-base", "gpui-kit", "herdr"].includes(name)) return next(name,ctx);
     const stub = "const fn=()=>null;export {" +
-      "div image svg PathBuilder Background h_flex v_flex agents spaces run setAgentOrder props focused layout shared setShared home readTextFile panes exec closeOverlay openOverlay checking machines"
+      "div image svg PathBuilder Background h_flex v_flex agents spaces run setAgentOrder props focused layout settings shared setShared home readTextFile panes exec closeOverlay openOverlay checking machines"
         .split(" ").map(n=>"fn as "+n).join(",") + "}";
     return { shortCircuit:true, url:"data:text/javascript,"+encodeURIComponent(stub) };
   }

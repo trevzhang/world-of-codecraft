@@ -1,8 +1,8 @@
 import { ScrollHandle } from "gpui-base";
 import { div } from "gpui-kit";
-import { openOverlay, run, settings, spaces } from "herdr";
+import { run, settings, spaces } from "herdr";
 import { insertion, STEP } from "./quests.js";
-import { markRead, questMarks } from "./quest-menu.js";
+import { markRead, openBoardMenu, questMarks } from "./quest-menu.js";
 import { P } from "./ui.js";
 import { visibleQuests } from "./quest-nav.js";
 
@@ -21,8 +21,7 @@ export class QuestDrag {
     return line.on_mouse_down("right", (e, cx) => {
       cx.stop_propagation();
       this.cancel(cx);
-      openOverlay({ mod: "world-of-codecraft", kind: "popup", frame: "none",
-        at: e.position, width: 208, height: 72, props: { role: "questMenu", tabId: tab.id } });
+      openBoardMenu(e.position, { tabId: tab.id });
     }).on_mouse_down("left", (e, cx) => {
       cx.stop_propagation();
       this.cancel(cx);

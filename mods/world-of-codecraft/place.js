@@ -15,7 +15,7 @@ import { heroMenu } from "./hero-menu.js";
 
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, spaces, run, setAgentOrder, props, focused, layout, shared, setShared } from "herdr";
+import { agents, spaces, run, setAgentOrder, props, focused, layout, settings, shared, setShared } from "herdr";
 import { UI, C, hash, clip, heroOf, heroTitle, QUEST, sky, stop } from "./kit.js";
 import { guards } from "./terminal-units.js";
 import { WORLD, TILES, FRONTS } from "./monde-data.js";
@@ -30,7 +30,7 @@ import { EXT } from "./terre-data.js";
 
 const ART = "mods/world-of-codecraft/art";
 const MONDE = `${ART}/monde`;
-const PANEL = 262; // command panel width (lines up with the quest board)
+const INSET = 6, GAP = 6; // Match the bourg row in World-of-Codecraft.json.
 const dotStatus = a => a.unread ? "done" : a.status === "done" ? "idle" : a.status;
 const RANK = { blocked: 0, done: 1, working: 2, idle: 3, garde: 4 };
 const LOG_KEY = "wocc.chronicle";
@@ -379,8 +379,8 @@ export default class Place {
     if (key !== this.viewKey && (!this.live || now - (this.viewAt ?? 0) > 300)) { this.viewKey = key; this.viewAt = now; setShared("wocc.view", view); }
   }
 
-  minimap(units, vw) {
-    const mw = PANEL - MINI_INSET, k = mw / WORLD.w, mh = Math.round(WORLD.h * k);
+  minimap(units, vw, panelWidth) {
+    const mw = panelWidth - MINI_INSET, k = mw / WORLD.w, mh = Math.round(WORLD.h * k);
     const col = { blocked: C.quest, done: C.gold, working: "#7dff6a", idle: "#cfc8da", starting: C.gold, garde: "#9aa4b1" };
     const view = (vw / WORLD.w) * mw;
     const vx = (this.cam(vw) / WORLD.w) * mw;
@@ -388,7 +388,7 @@ export default class Place {
       .tooltip(tr("mapTip"))
       .on_mouse_down("left", (e, cx) => {
         const lx = e.local_position?.x;
-        if (typeof lx === "number") { this.camX = (lx / mw) * WORLD.w - vw / 2; this.manual = true; cx.notify(); }
+        if (typeof lx === "number") { this.camX = (lx / (settings()?.zoom || 1) / mw) * WORLD.w - vw / 2; this.manual = true; cx.notify(); }
         cx.stop_propagation();
       })
       .child(image(`${MONDE}/minicarte.png`).absolute().left(0).top(0).w(mw).h(mh))
@@ -490,14 +490,17 @@ export default class Place {
     const sel = units.find(u => props()?.demo ? u.a.focused : u.a.address === want) ?? null;
     // immersive layout: the command panel is its own block (role "commande"), the village takes the full width
     const imm = Boolean(props()?.immersion);
-    const vw = Math.max(200, this.w - (imm ? 0 : PANEL));
+    const panelWidth = props()?.demo ? 262 : shared("wocc.boardWidth") ?? 262;
+    const vw = Math.max(1, this.w - (imm ? 0 : INSET + panelWidth + GAP));
+    const resized = this.lastViewport !== vw;
+    this.lastViewport = vw;
     const changed = sel && sel.a.address !== this.lastFocus;
     if (changed) {
       this.lastFocus = sel.a.address;
       this.manual = false;
     }
     // Static heroes jump without a walking leg or a later frame to catch up.
-    if (sel && !this.manual && (changed || !this.live || sel.leg)) {
+    if (sel && !this.manual && (changed || resized || !this.live || sel.leg)) {
       this.camX = sel.x - vw / 2;
       if (imm && (changed || !this.live)) this.camY = sel.y - 60 - (this.h ?? WORLD.h) / 2;
     }
@@ -555,13 +558,19 @@ export default class Place {
       .children(things.map((th) => th.el))
       .children(this.smoke());
 
-    const panel = imm ? null : commandPanel(PANEL, this.minimap(units, vw), sel, { on: this.live, toggle: () => setShared("wocc.anim", !this.live) });
+    const panel = imm ? null : commandPanel(panelWidth, this.minimap(units, vw, panelWidth), sel, { on: this.live, toggle: () => setShared("wocc.anim", !this.live) });
 
     return h_flex().id("place").size_full().bg(C.slate)
       .on_size_change((s, cx) => {
-        if (Math.abs(s.width - this.w) > 10 || s.height !== this.h) { this.w = s.width; this.h = s.height; cx.notify(); }
+        const zoom = settings()?.zoom || 1;
+        const w = s.width / zoom, h = s.height / zoom;
+        if (w > 0 && h > 0 && (w !== this.w || h !== this.h)) {
+          this.w = w;
+          this.h = h;
+          cx.notify();
+        }
       })
-      .when(!imm, (el) => el.child(panel))
+      .when(!imm, (el) => el.bg("#120c0e").pl(INSET).gap(GAP).child(panel))
       .child(div().id("vue").flex_1().h_full().relative().overflow_hidden().bg("#3f6b2c")
         .on_scroll_wheel((e, cx) => {
           if (imm) { this.camX = this.cam(vw) - e.delta.x; this.camY = this.camV() - e.delta.y; }

@@ -9,11 +9,11 @@ import { heroMenu } from "./hero-menu.js";
 
 import { visibleQuests } from "./quest-nav.js";
 import { QuestDrag } from "./quest-drag.js";
-import { questMarks } from "./quest-menu.js";
+import { openBoardMenu, questMarks } from "./quest-menu.js";
 import { unread, questStatus, ROW } from "./quests.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { spaces, agents, run, props } from "herdr";
+import { spaces, agents, run, props, settings, shared, setShared, checking } from "herdr";
 import { district, clip, heroOf } from "./kit.js";
 import { standbyUnits } from "./terminal-units.js";
 import { gradient } from "./kit.js";
@@ -92,9 +92,15 @@ export default class Tableau {
         .child(div().absolute().left(0).top(0).size(32).flex().items_center().justify_center()
           .child(div().font_family(TITRE).font_weight(700).text_size(15).text_color(P.goldHi).child(String(sessions)))));
 
-    let inner = v_flex().relative().gap(2).p(6).child(head);
-    if (counts.length) inner = inner.child(h_flex().flex_wrap().gap(4).px(2).pb(3).children(counts.map(([st, n]) => this.chip(st, n))));
-    inner = inner.child(v_flex().gap(1).children(tabs.map((t) => this.quest(sp, t, heroes.filter((a) => a.tab === t.id), tabs, pending.has(t.id), standby))));
+    let header = v_flex().id(`district-menu-${sp.id}`).gap(2).child(head)
+      .on_mouse_down("right", (e, cx) => {
+        cx.stop_propagation();
+        this.drag.cancel(cx);
+        openBoardMenu(e.position, { districtId: sp.id });
+      });
+    if (counts.length) header = header.child(h_flex().flex_wrap().gap(4).px(2).pb(3).children(counts.map(([st, n]) => this.chip(st, n))));
+    const inner = v_flex().relative().gap(2).p(6).child(header)
+      .child(v_flex().gap(1).children(tabs.map((t) => this.quest(sp, t, heroes.filter((a) => a.tab === t.id), tabs, pending.has(t.id), standby))));
 
     let card = div().id(`quartier-${sp.id}`).relative().flex_none().mx(2).mt(6)
       .bg(sp.active ? P.enamelHi : P.enamel)
@@ -114,6 +120,11 @@ export default class Tableau {
     const T = frameT("cadre");
     const add = (id, label, tip, fn) => button(id, [pic("ic-plus", 11, 11), txt(label, 15, P.cream, 800)], fn, { tip }).flex_1();
     return div().id("tableau").size_full().relative().bg(P.leather)
+      .on_size_change(({width}) => {
+        if (demo || checking() || !(width > 0)) return;
+        const logical = width / (settings()?.zoom || 1);
+        if (logical !== shared("wocc.boardWidth")) setShared("wocc.boardWidth", logical);
+      })
       .child(gradient("#2b1e16", "#100b0a", 165))
       .child(v_flex().absolute().left(T).right(T).top(T).bottom(T)
         .child(this.heading(t("districts"), t("sessions", sessions)))
