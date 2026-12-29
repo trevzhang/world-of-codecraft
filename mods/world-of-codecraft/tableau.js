@@ -9,7 +9,7 @@ import { heroMenu } from "./hero-menu.js";
 
 import { visibleQuests } from "./quest-nav.js";
 import { QuestDrag } from "./quest-drag.js";
-import { openBoardMenu, questMarks } from "./quest-menu.js";
+import { newQuest, openBoardMenu, questMarks } from "./quest-menu.js";
 import { unread, questStatus, ROW } from "./quests.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -131,7 +131,7 @@ export default class Tableau {
         .child(this.drag.bind(v_flex().id("quartiers").flex_1().min_h(0).overflow_y_scrollbar().px(2).pb(10))
           .children(list.map((sp) => this.district(sp, all, marks, standby)))
           .child(h_flex().mx(2).mt(10).gap(6)
-            .child(add("nouvelle-quete", t("newQuest"), t("newQuestTip"), () => run("tab.new", {})))
+            .child(add("nouvelle-quete", t("newQuest"), t("newQuestTip"), () => newQuest()))
             .child(add("nouveau-quartier", t("newDistrict"), t("newDistrictTip"), () => run("space.new", {})))))
         .when(focusMode(), (el) => el.child(focusPanel())))
       .children(frame("cadre"));

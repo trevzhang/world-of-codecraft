@@ -56,7 +56,8 @@ the terminal. Ctrl+Shift+J follows the same button in all three modes.
   land. Hold near the list edge to scroll, or release outside the rows to cancel.
   Reordering uses Herdr's tab order and keeps the current quest open.
 - Right-click a district header or its status counts and choose **New Quest**
-  to open a terminal there. It uses the selected tab's working directory when available.
+  to append a terminal to that district and switch to it. **+ Quest** does the same
+  in the current district. Both use the target district’s selected tab directory when available.
 - Right-click a quest row and choose **Close** to close the whole tab, including
   all its split terminals. Herdr asks before closing the last tab in a district.
   Right-clicking a portrait still opens only **Change Hero**.

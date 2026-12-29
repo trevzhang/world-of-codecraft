@@ -9,7 +9,7 @@
 
 import { navigateQuest } from "./quest-nav.js";
 import { syncHeroes } from "./identities.js";
-import { syncMarks, reminders, openReminder } from "./quest-menu.js";
+import { syncNewQuest, syncMarks, reminders, openReminder } from "./quest-menu.js";
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents, run, props, layout, nextCommand, window as appWindow } from "herdr";
@@ -110,7 +110,7 @@ export default class Fronton {
     const tab = sp?.tabs.find((t) => t.active);
     const d = sp ? district(sp) : null;
     const all = agents();
-    if (!props()?.demo) { syncHeroes(list); syncMarks(this, list, all); }
+    if (!props()?.demo) { syncHeroes(list); syncMarks(this, list, all); syncNewQuest(list); }
     const blocked = all.filter((a) => a.status === "blocked");
     const pending = props()?.demo ? [] : reminders(list, all);
     const busy = all.filter((a) => a.status === "working").length;

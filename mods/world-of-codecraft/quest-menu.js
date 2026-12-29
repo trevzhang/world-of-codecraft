@@ -83,13 +83,52 @@ function actionRow(id, icon, label, action, danger = false) {
     .on_click(action);
 }
 
-function newQuest(spaceId) {
-  const space = spaces().find(s => s.id === spaceId);
-  if (!space) return;
+// Only background creation appends. The popup disappears before Herdr publishes
+// the new tab, so the persistent header completes the selection by ID.
+const NEW_QUEST = "wocc.newQuest";
+const activeTab = list => list.find(s => s.active)?.tabs.find(t => t.active)?.id ?? null;
+
+export function newQuest(spaceId) {
+  const list = spaces();
+  const space = list.find(s => spaceId == null ? s.active : s.id === spaceId);
+  if (!space) {
+    if (spaceId == null && !list.length) run("tab.new", {});
+    return;
+  }
   const active = space.tabs.find(tab => tab.active);
   const terminals = active ? panes().filter(p => p.tab === active.id && p.terminal) : [];
   const folder = terminals.find(p => p.focused)?.cwd || terminals.find(p => p.cwd)?.cwd;
-  run("tab.new", folder ? { space: spaceId, folder } : { space: spaceId });
+  const now = Date.now();
+  const origin = activeTab(list);
+  const prev = shared(NEW_QUEST);
+  const batch = prev?.space === space.id && prev.origin === origin && prev.expires > now;
+  setShared(NEW_QUEST, {
+    space: space.id, origin, expires: now + 5000,
+    before: batch ? prev.before : space.tabs.map(t => t.id),
+    count: batch ? prev.count + 1 : 1,
+  });
+  const args = { space: space.id, focus: false };
+  if (folder) args.folder = folder;
+  run("tab.new", args);
+}
+
+export function syncNewQuest(list) {
+  const request = shared(NEW_QUEST);
+  if (!request) return;
+  const target = list.find(s => s.id === request.space);
+  if (!target || activeTab(list) !== request.origin || Date.now() >= request.expires) {
+    setShared(NEW_QUEST, null);
+    return;
+  }
+  const known = new Set(request.before);
+  const added = target.tabs.filter(t => !known.has(t.id));
+  if (added.length < request.count) return;
+  setShared(NEW_QUEST, null);
+  // Don't guess if other tabs appeared concurrently or the last tab was moved.
+  const last = target.tabs[target.tabs.length - 1];
+  if (added.length === request.count && last === added[added.length - 1] && !last.named && !last.settled) {
+    run("tab.select", { id: last.id });
+  }
 }
 
 export class QuestMenu {

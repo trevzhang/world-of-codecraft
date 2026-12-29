@@ -42,7 +42,7 @@ const { HeroPicker } = await import("../mods/world-of-codecraft/hero-picker.js")
 const { default: Fronton } = await import("../mods/world-of-codecraft/fronton.js");
 const { default: Tableau } = await import("../mods/world-of-codecraft/tableau.js");
 const { default: PaneHead } = await import("../mods/world-of-codecraft/pane.js");
-const { QuestMenu, reminders, openReminder } = await import("../mods/world-of-codecraft/quest-menu.js");
+const { QuestMenu, syncNewQuest, reminders, openReminder } = await import("../mods/world-of-codecraft/quest-menu.js");
 const { selectedUnit, focusPanel } = await import("../mods/world-of-codecraft/commande.js");
 const { heroOf } = await import("../mods/world-of-codecraft/kit.js");
 const { state } = await import("herdr");
@@ -436,7 +436,7 @@ function menuFixture(t) {
     {tab:"C",terminal:"t4",focused:true,cwd:"/target"}
   ];
   t.after(() => {
-    for (const k of ["props","panes","spaces","popup","lastRun","heroes","wocc.questMarks"]) delete state[k];
+    for (const k of ["props","panes","spaces","popup","lastRun","heroes","wocc.questMarks","wocc.newQuest"]) delete state[k];
   });
 }
 
@@ -447,10 +447,10 @@ test("district menu creates one tab in the target's selected folder and ignores 
   assert.ok(!nodes.has("quest-close"));
   const create = nodes.get("district-new").on_click;
   create();
-  assert.deepEqual(state.lastRun,["tab.new",{space:"T",folder:"/target"}]);
+  assert.deepEqual(state.lastRun,["tab.new",{space:"T",focus:false,folder:"/target"}]);
   state.panes = state.panes.filter(p => p.tab !== "C");
   create();
-  assert.deepEqual(state.lastRun,["tab.new",{space:"T"}]);
+  assert.deepEqual(state.lastRun,["tab.new",{space:"T",focus:false}]);
   delete state.lastRun;
   state.spaces.pop();
   create();
@@ -490,4 +490,59 @@ test("Close remains available on working and mod-only tabs, never on a portrait"
   new QuestMenu().render();
   assert.ok(nodes.has("change-hero"));
   assert.ok(!nodes.has("quest-close"));
+});
+
+test("New Quest selects only the appended tab in the chosen district", t => {
+  menuFixture(t);
+  const target = state.spaces[1];
+  target.tabs.reverse();
+  openBoardMenu("district-menu-T");
+  nodes.get("district-new").on_click();
+  assert.equal(state.lastRun[1].focus,false);
+  delete state.lastRun;
+  state.spaces[0].tabs.push({id:"unrelated"});
+  syncNewQuest(state.spaces);
+  assert.equal(state.lastRun,undefined);
+  target.tabs.push({id:"new"});
+  Object.assign(new Fronton(), {now:new Date(), q:[]}).render();
+  assert.deepEqual(state.lastRun,["tab.select",{id:"new"}]);
+  delete state.lastRun;
+  syncNewQuest(state.spaces);
+  assert.equal(state.lastRun,undefined);
+});
+
+test("bottom + Quest appends in the active district and follows the latest rapid creation", t => {
+  menuFixture(t);
+  const board = new Tableau();
+  board.init();
+  board.render();
+  const add = nodes.get("nouvelle-quete").on_click;
+  add();
+  assert.deepEqual(state.lastRun,["tab.new",{space:"S",folder:"/wrong",focus:false}]);
+  add();
+  const tabs = state.spaces[0].tabs;
+  tabs.push({id:"first"});
+  syncNewQuest(state.spaces);
+  assert.equal(state.lastRun[0],"tab.new");
+  tabs.push({id:"second"});
+  syncNewQuest(state.spaces);
+  assert.deepEqual(state.lastRun,["tab.select",{id:"second"}]);
+});
+
+test("abandoned or expired creates never take focus", t => {
+  menuFixture(t);
+  for (const reason of ["switch","timeout","removed","ambiguous"]) {
+    openBoardMenu("district-menu-T");
+    nodes.get("district-new").on_click();
+    delete state.lastRun;
+    const list = structuredClone(state.spaces);
+    list[1].tabs.push({id:"new"});
+    if (reason === "switch") list[0].tabs[0].id = "elsewhere";
+    if (reason === "timeout") state["wocc.newQuest"].expires = 0;
+    if (reason === "removed") list.pop();
+    if (reason === "ambiguous") list[1].tabs.push({id:"other"});
+    syncNewQuest(list);
+    assert.equal(state.lastRun,undefined);
+    assert.ok(!state["wocc.newQuest"]);
+  }
 });
