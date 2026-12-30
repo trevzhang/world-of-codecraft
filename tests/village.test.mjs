@@ -26,13 +26,13 @@ const ui = `
     value:()=>value, set_value:v=>value=v, on(event,fn){this[event]=fn;},
     focus(){this.focused=true;}, set_selected_range(range){this.range=range;}
   })};
-  export const div = element, h_flex = element, v_flex = element, svg = element;
+  export const div = element, h_flex = element, v_flex = element, svg = path => { images.push(path); return element(); };
   export const image = path => { images.push(path); return element(); };
   export const PathBuilder = element(), Background = element();
 `;
 const herdr = `
   export const keys = () => [{section:"global",action:"space.rename",keys:"shift-f2"}];
-  export const settings = () => ({zoom:state.zoom ?? 1}), nextCommand = null, window = () => null, openOverlay = spec => state.popup = spec, state = {}, checking = () => false, machines = () => [], closeOverlay = id => state.closed = id;
+  export const settings = () => ({zoom:state.zoom ?? 1}), nextCommand = null, window = () => state.win ?? null, openOverlay = spec => state.popup = spec, state = {}, checking = () => false, machines = () => [], closeOverlay = id => state.closed = id;
   export const agents = () => state.heroes, focused = () => ({terminal: state.selected, agent: state.agent});
   export const props = () => ({immersion: state.immersion, tabId: "A", ...state.props}), layout = () => state.layout ?? {};
   export const shared = key => state[key], setShared = (key, value) => state[key] = value;
@@ -634,12 +634,47 @@ test("cancel, escape and stale district actions leave all names unchanged", t =>
   assert.equal(state.lastRun,undefined);
 });
 
-test("local English clock switches at all seven boundaries and labels 17:02 Afternoon", () => {
-  for (const [hour,name] of [[0,"Midnight"],[5,"Dawn"],[8,"Morning"],[12,"Noon"],[14,"Afternoon"],[18,"Dusk"],[21,"Night"]]) {
+test("local English clock switches at all seven boundaries and labels 17:02 Daylight", () => {
+  for (const [hour,name] of [[0,"Deep Night"],[5,"Daybreak"],[8,"Morning"],[12,"High Noon"],[14,"Daylight"],[18,"Twilight"],[21,"Nightfall"]]) {
     assert.equal(hourName(new Date(2026,11,29,hour)),name);
     assert.notEqual(hourName(new Date(2026,11,29,hour,-1)),name);
   }
-  assert.equal(hourName(new Date(2026,11,29,17,2)),"Afternoon");
+  assert.equal(hourName(new Date(2026,11,29,17,2)),"Daylight");
+});
+
+test("custom chrome follows the host across modes and dispatches window actions", async t => {
+  menuFixture(t);
+  const {readFile} = await import("node:fs/promises");
+  const root = state.layout = JSON.parse(await readFile(new URL("../layouts/World-of-Codecraft.json",import.meta.url)));
+  t.after(() => { delete state.win; delete state.layout; });
+  const header = Object.assign(new Fronton(), {now:new Date(2026,11,30,1),q:[],width:540});
+  for (const mode of ["workshop","focus","immersion"]) {
+    node(root,"place").hidden = mode !== "workshop";
+    node(root,"place-immersion").hidden = mode !== "immersion";
+    for (const maximized of [false,true]) {
+      state.win = {platform:"windows",buttons:true,maximized};
+      nodes.clear();
+      images.length = 0;
+      header.render();
+      for (const action of ["minimize","maximize","close"]) {
+        const control = nodes.get("window-"+action);
+        assert.ok(control, action);
+        let stopped = false;
+        control.leftDown({}, {stop_propagation(){stopped=true;}});
+        assert.ok(stopped);
+        control.on_click();
+        assert.deepEqual(state.lastRun,["window."+action]);
+        const icon = maximized && action === "maximize" ? "restore" : action;
+        assert.ok(images.includes("mods/world-of-codecraft/art/window-"+icon+".svg"));
+      }
+    }
+  }
+  for (const [platform,buttons] of [["macos",false],["windows",false],["linux",true]]) {
+    state.win = {platform,buttons};
+    nodes.clear();
+    header.render();
+    assert.equal(nodes.has("window-close"),buttons);
+  }
 });
 
 test("workspace tools share the terminal row and remember choices per district", async t => {

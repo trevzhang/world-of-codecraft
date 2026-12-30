@@ -11,7 +11,7 @@ import { node, syncTools, toolButtons } from "./tools.js";
 import { navigateQuest } from "./quest-nav.js";
 import { syncHeroes } from "./identities.js";
 import { syncNewQuest, syncMarks, reminders, openReminder } from "./quest-menu.js";
-import { div } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, agents, run, props, layout, nextCommand, settings, window as appWindow } from "herdr";
 import { VILLAGE, district, clip, heroOf, heroTitle, hourName, hhmm, isNight, readQuotas, left } from "./kit.js";
@@ -44,6 +44,26 @@ function setMode(mode) {
 
 function toggleMode(target) {
   setMode(currentMode() === target ? "workshop" : target);
+}
+
+const CONTROL_WIDTH = 32;
+const CONTROL_GAP = 2;
+const CONTROL_ROW = 3 * CONTROL_WIDTH + 2 * CONTROL_GAP;
+
+function windowControls(maximized) {
+  const control = (action, icon, tip) => {
+    const glyph = svg(`mods/world-of-codecraft/art/window-${icon}.svg`).size(16).text_color(P.goldHi);
+    const content = action === "close"
+      ? div().id("window-danger").w(24).h(20).flex().items_center().justify_center()
+          .hover(s => s.bg("#8b2020")).child(glyph)
+      : glyph;
+    return button("window-" + action, content, () => run("window." + action),
+      { w: CONTROL_WIDTH, h: 28, tip: t(tip) }).px(4);
+  };
+  return h_flex().absolute().right(10).top(8).gap(CONTROL_GAP)
+    .child(control("minimize", "minimize", "winMin"))
+    .child(control("maximize", maximized ? "restore" : "maximize", maximized ? "winRestore" : "winMax"))
+    .child(control("close", "close", "winClose"));
 }
 
 const PW = 136; // plaque width
@@ -117,7 +137,10 @@ export default class Fronton {
     const win = appWindow();
     const mac = (win?.platform ?? "macos") === "macos" && !win?.fullscreen;
     const root = layout();
-    const width = (this.width ?? 1600) - (mac ? 84 : 10);
+    // Keep the controls outside the clipped content, even at minimum window width.
+    const inset = mac ? 84 : 10;
+    const right = 10 + (win?.buttons ? CONTROL_ROW + 8 : 0);
+    const width = (this.width ?? 1600) - inset - right;
     if (!props()?.demo) syncTools(this, sp, root);
     const night = isNight(this.now);
     const showQuotas = width >= 1680;
@@ -155,9 +178,12 @@ export default class Fronton {
             .child(txt("›", 16, P.inkSoft, 800).flex_none())
             .child(txt(clip(tab.name, 44), 16, P.wax, 800).min_w(0).truncate()))));
 
-    const hour = div().id("heure").relative().flex_none().w(170).h(40)
+    const compactClock = width < 700;
+    const hour = compactClock
+      ? txt(hhmm(this.now), 18, P.goldHi, 800).flex_none().tooltip(t("hourTip", hourName(this.now), night))
+      : div().id("heure").relative().flex_none().w(184).h(40)
       .tooltip(t("hourTip", hourName(this.now), night))
-      .child(pic("plaque-l", 170, 40).absolute().left(0).top(0))
+      .child(pic("plaque-l", 184, 40).absolute().left(0).top(0))
       .child(div().absolute().left(10).top(10).child(pic(night ? "ic-lune" : "ic-soleil", 20, 20)))
       .child(h_flex().absolute().left(42).right(10).top(0).bottom(0).items_center().justify_between()
         .child(txt(hourName(this.now), 16, P.parch, 700))
@@ -169,7 +195,7 @@ export default class Fronton {
         if (width > 0 && width !== this.width) { this.width = width; cx.notify(); }
       })
       .children(bar("poutre"))
-      .child(h_flex().absolute().left(mac ? 84 : 10).right(10).top(0).h(44).gap(8).items_center()
+      .child(h_flex().absolute().left(inset).right(right).top(0).h(44).overflow_hidden().gap(8).items_center()
         // crest and title in their cartouche
         .when(width >= 1040, el => el.child(div().relative().flex_none().w(284).h(42)
           .child(pic("cartouche", 284, 42).absolute().left(0).top(0))
@@ -185,6 +211,7 @@ export default class Fronton {
         .when(Boolean(alert), (el) => el.child(alert))
         .when(Boolean(node(root,"tools")), el => el.child(toolButtons(root, width < 1350)))
         .child(this.mode(width < 640))
-        .child(hour));
+        .when(width >= 370, el => el.child(hour)))
+      .when(Boolean(win?.buttons), el => el.child(windowControls(win.maximized)));
   }
 }

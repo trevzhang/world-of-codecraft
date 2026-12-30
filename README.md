@@ -63,9 +63,12 @@ Narrow windows use icon buttons with tooltips.
   Hidden files, subdirectories and symbolic links are excluded. This layout
   needs no Traveler installation. If removing Traveler, keep the shared inbox folder.
 
-The clock uses local time. English periods change at 00:00 (Midnight), 05:00
-(Dawn), 08:00 (Morning), 12:00 (Noon), 14:00 (Afternoon), 18:00 (Dusk)
-and 21:00 (Night). The village lighting schedule is unchanged.
+The clock uses local time. English periods change at 00:00 (Deep Night), 05:00
+(Daybreak), 08:00 (Morning), 12:00 (High Noon), 14:00 (Daylight), 18:00 (Twilight)
+and 21:00 (Nightfall). The village lighting schedule is unchanged.
+
+On Windows and Linux, when Herdr requests custom window controls, the top right
+provides Minimize, Maximize/Restore and Close Window. macOS retains its native buttons.
 
 ## Organize quests
 

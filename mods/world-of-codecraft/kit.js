@@ -100,7 +100,7 @@ export const QUEST = tbl("quest");
 
 // ------------------------------------------------------------------ time
 
-const HOURS = [0, 5, 8, 12, 14, 18, 21]; // Midnight, Dawn, Morning, Noon, Afternoon, Dusk, Night
+const HOURS = [0, 5, 8, 12, 14, 18, 21];
 export function hourName(d) {
   const h = d.getHours();
   let n = 0;
