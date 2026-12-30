@@ -9,6 +9,7 @@ const ui = `
   function element() {
     const data = {kids:[]};
     return new Proxy(data, { get(obj, key, self) {
+      if (key === "raw") return data;
       if (key === "kids" || key === "nodeId") return data[key];
       if (key === "when") return (yes, fn) => yes ? fn(self) : self;
       if (key === "on_mouse_down") return (button, fn) => { data[button + "Down"] = fn; return self; };
@@ -27,7 +28,7 @@ const ui = `
     focus(){this.focused=true;}, set_selected_range(range){this.range=range;}
   })};
   export const div = element, h_flex = element, v_flex = element, svg = path => { images.push(path); return element(); };
-  export const image = path => { images.push(path); return element(); };
+  export const image = path => { images.push(path); return element().src(path); };
   export const PathBuilder = element(), Background = element();
 `;
 const herdr = `
@@ -640,6 +641,26 @@ test("local English clock switches at all seven boundaries and labels 17:02 Dayl
     assert.notEqual(hourName(new Date(2026,11,29,hour,-1)),name);
   }
   assert.equal(hourName(new Date(2026,11,29,17,2)),"Daylight");
+});
+
+test("clock artwork fits its frame and centers both icons in the gold socket", async t => {
+  menuFixture(t);
+  const {readFile} = await import("node:fs/promises");
+  const header = Object.assign(new Fronton(), {q:[], width:1440});
+  for (const [hour, icon] of [[14,"ic-soleil"],[1,"ic-lune"]]) {
+    header.now = new Date(2026,11,30,hour);
+    header.render();
+    const frame = nodes.get("heure");
+    const snapshot = el => el.raw;
+    const [plate, slot, text] = frame.kids.map(snapshot);
+    const glyph = snapshot(slot.kids[0]);
+    assert.equal(glyph.src, "mods/world-of-codecraft/art/ui/" + icon + ".png");
+    const png = await readFile(new URL("../" + plate.src, import.meta.url));
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)], [frame.w*2,frame.h*2]);
+    assert.deepEqual([plate.w,plate.h], [frame.w,frame.h]);
+    assert.deepEqual([slot.left + glyph.w/2,slot.top + glyph.h/2], [20,20]);
+    assert.deepEqual([text.left,text.right], [44,10]);
+  }
 });
 
 test("custom chrome follows the host across modes and dispatches window actions", async t => {

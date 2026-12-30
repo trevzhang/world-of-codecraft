@@ -66,6 +66,7 @@ function windowControls(maximized) {
     .child(control("close", "close", "winClose"));
 }
 
+const CLOCK_WIDTH = 184; // plaque-l in tools/ui.py, rendered at 2x
 const PW = 136; // plaque width
 
 export default class Fronton {
@@ -181,11 +182,11 @@ export default class Fronton {
     const compactClock = width < 700;
     const hour = compactClock
       ? txt(hhmm(this.now), 18, P.goldHi, 800).flex_none().tooltip(t("hourTip", hourName(this.now), night))
-      : div().id("heure").relative().flex_none().w(184).h(40)
+      : div().id("heure").relative().flex_none().w(CLOCK_WIDTH).h(40)
       .tooltip(t("hourTip", hourName(this.now), night))
-      .child(pic("plaque-l", 184, 40).absolute().left(0).top(0))
+      .child(pic("plaque-l", CLOCK_WIDTH, 40).absolute().left(0).top(0))
       .child(div().absolute().left(10).top(10).child(pic(night ? "ic-lune" : "ic-soleil", 20, 20)))
-      .child(h_flex().absolute().left(42).right(10).top(0).bottom(0).items_center().justify_between()
+      .child(h_flex().absolute().left(44).right(10).top(0).bottom(0).items_center().justify_between()
         .child(txt(hourName(this.now), 16, P.parch, 700))
         .child(txt(hhmm(this.now), 20, P.goldHi, 800)));
 

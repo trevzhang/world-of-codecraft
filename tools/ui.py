@@ -497,8 +497,8 @@ def pieces():
                 r = roll & (cv.yy == yk); cv.M[r] = 'gold'
     bar3('rouleau', 34, 14, scroll, scaps)
 
-    # resource plaque, 118 x 40 (and 170 x 40 for the hour): ornate frame, icon socket, flat enamel
-    for nm, W in (('plaque', 136), ('plaque-l', 170)):
+    # resource plaque, 136 x 40 (and 184 x 40 for the hour): ornate frame, icon socket, flat enamel
+    for nm, W in (('plaque', 136), ('plaque-l', 184)):
         cv = Cv(W, 40)
         d, vert = edge_dist(W, 40, 1, 1, W - 1, 39)
         ins = d >= 0
